@@ -107,9 +107,9 @@ NODE_ENV=production npm start
 This repository includes [`render.yaml`](./render.yaml) to deploy the full-stack React + Express app in a single web service:
 1. Push this repository to GitHub.
 2. Create a new **Blueprint** or **Web Service** on Render connected to the repo.
-   - Build Command: `npm install --include=dev && npm run build`
+   - Build Command: `npm install --include=dev --legacy-peer-deps && npm run build`
    - Start Command: `npm start`
-   - Environment Variables: `NODE_ENV=production`, `GEMINI_API_KEY=<your key>`
+   - Environment Variables: `NODE_ENV=production`, `NODE_VERSION=22`, `GEMINI_API_KEY=<your key>`
 3. Add your deployed Render domain under **Firebase Console → Authentication → Settings → Authorized domains** so Google Sign-In works.
 
 ### Vercel Note
