@@ -3,6 +3,7 @@ import { Loader2, Send, RotateCcw, AlertCircle } from 'lucide-react';
 import type { ChatMessage, SavedMap, TravelDocument, Trip, VehicleService } from '../types';
 import { getExpiryStatus } from '../lib/dateUtils';
 import { MarkdownText } from './MarkdownText';
+import { apiUrl } from '../lib/api';
 
 interface AssistantViewProps {
   trips: Trip[];
@@ -72,7 +73,7 @@ export function AssistantView({
     setLoading(true);
 
     try {
-      const response = await fetch('/api/assistant/chat', {
+      const response = await fetch(apiUrl('/api/assistant/chat'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -18,6 +18,7 @@ import {
   removeDocumentRecord,
   updateDocumentRecord,
 } from '../lib/db';
+import { apiUrl } from '../lib/api';
 
 interface DocumentsViewProps {
   uid: string;
@@ -126,7 +127,7 @@ export function DocumentsView({
     setExtracting(true);
     setFormError(null);
     try {
-      const response = await fetch('/api/documents/extract', {
+      const response = await fetch(apiUrl('/api/documents/extract'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

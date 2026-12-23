@@ -21,6 +21,7 @@ import type {
 } from '../types';
 import { formatCurrency, getTodayIso } from '../lib/dateUtils';
 import { createTrip } from '../lib/db';
+import { apiUrl } from '../lib/api';
 
 interface TripPlannerViewProps {
   uid: string;
@@ -90,7 +91,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
     setError(null);
     setGenerating(true);
     try {
-      const response = await fetch('/api/trips/plan', {
+      const response = await fetch(apiUrl('/api/trips/plan'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
