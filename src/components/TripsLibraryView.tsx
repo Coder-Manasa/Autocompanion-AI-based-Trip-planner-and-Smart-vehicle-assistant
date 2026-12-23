@@ -20,6 +20,7 @@ import {
   getStopStyle,
 } from '../lib/itineraryTheme';
 import { StopCategoryIcon } from './StopCategoryIcon';
+import { TripsOrbitGraphic } from './CockpitGraphics';
 
 interface TripsLibraryViewProps {
   trips: Trip[];
@@ -149,20 +150,18 @@ export function TripsLibraryView({
 
   if (trips.length === 0) {
     return (
-      <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-4">
-        <div className="w-12 h-12 mx-auto rounded-xl bg-gradient-to-br from-sky-500 to-teal-600 text-white flex items-center justify-center">
-          <Route className="w-6 h-6" strokeWidth={1.75} />
-        </div>
+      <div className="bg-cyber-card border border-[#185142] rounded-2xl p-12 text-center space-y-4 card-3d">
+        <TripsOrbitGraphic className="w-28 h-20 mx-auto animate-float-gentle" />
         <div>
-          <h2 className="font-display text-lg font-semibold text-slate-900">No saved trips yet</h2>
-          <p className="text-sm text-slate-500 mt-1">
+          <h2 className="font-display text-lg font-semibold text-[#E6FFF4]">No saved trips yet</h2>
+          <p className="text-sm text-[#7FB6A4] mt-1">
             Generate your first itinerary in the AI Trip Planner to store it here.
           </p>
         </div>
         <button
           type="button"
           onClick={onPlanNew}
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-blue-700 to-teal-600 rounded-xl hover:opacity-95 whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-mint-btn rounded-full whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>Plan New Trip</span>
@@ -181,16 +180,16 @@ export function TripsLibraryView({
     <div className="space-y-5">
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg w-fit">
+        <div className="flex items-center gap-1 p-1 bg-cyber-card border border-[#185142] rounded-full w-fit">
           {(['all', 'upcoming', 'completed'] as const).map((status) => (
             <button
               key={status}
               type="button"
               onClick={() => setStatusFilter(status)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md capitalize transition-colors whitespace-nowrap ${
+              className={`px-4 py-1.5 text-xs font-semibold rounded-full capitalize transition-colors whitespace-nowrap ${
                 statusFilter === status
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-mint-btn text-[#003825]'
+                  : 'text-[#7FB6A4] hover:text-[#E6FFF4]'
               }`}
             >
               {status}
@@ -199,22 +198,22 @@ export function TripsLibraryView({
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#7FB6A4] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search routes or vehicles..."
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            className="w-full pl-9 pr-3.5 py-2 text-sm cockpit-input rounded-full"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Trip List */}
-        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden shadow-xs">
+        <div className="lg:col-span-4 bg-cyber-card border border-[#185142] rounded-2xl divide-y divide-[#185142]/70 overflow-hidden card-3d">
           {filtered.length === 0 ? (
-            <p className="p-6 text-sm text-slate-500 text-center">No matching trips found.</p>
+            <p className="p-6 text-sm text-[#7FB6A4] text-center">No matching trips found.</p>
           ) : (
             filtered.map((trip) => {
               const selected = activeTrip?.id === trip.id;
@@ -225,23 +224,23 @@ export function TripsLibraryView({
                   type="button"
                   onClick={() => onSelectTrip(trip.id)}
                   className={`w-full p-4 text-left transition-colors ${
-                    selected ? 'bg-sky-50/80' : 'hover:bg-slate-50'
+                    selected ? 'bg-grad-emerald/60' : 'hover:bg-[#00251C]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900 leading-snug">{trip.title}</p>
+                    <p className="text-sm font-semibold text-[#E6FFF4] leading-snug">{trip.title}</p>
                     <span
-                      className={`text-xs font-medium shrink-0 ${
-                        trip.status === 'completed' ? 'text-emerald-700' : 'text-sky-700'
+                      className={`text-xs font-semibold shrink-0 ${
+                        trip.status === 'completed' ? 'text-[#00FEB4]' : 'text-[#6CD3F7]'
                       }`}
                     >
                       {trip.status === 'completed' ? 'Done' : 'Upcoming'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-[#7FB6A4] mt-1">
                     {trip.origin} → {trip.destination} · {trip.vehicleMode}
                   </p>
-                  <div className="flex items-center justify-between gap-2 mt-2 text-xs font-mono tabular-nums text-slate-600">
+                  <div className="flex items-center justify-between gap-2 mt-2 text-xs font-mono tabular-nums text-[#C1FAE6]">
                     <span>
                       {trip.days}d · {formatCurrency(trip.estimatedBudget, trip.currency)}
                     </span>
@@ -258,19 +257,18 @@ export function TripsLibraryView({
         {/* Active Trip Detail */}
         {activeTrip && (
           <div className="lg:col-span-8 space-y-6 animate-card-enter">
-            {/* Vibrant Header Card */}
-            <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs">
-              <div className="bg-gradient-to-r from-slate-900 via-blue-900 to-teal-800 p-6 text-white space-y-4">
+            <div className="rounded-2xl overflow-hidden border border-[#185142] bg-cyber-card card-3d">
+              <div className="bg-grad-emerald cockpit-shimmer p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
-                    <p className="text-xs text-sky-200 flex items-center gap-2 flex-wrap">
+                    <p className="text-xs text-[#00FEB4] font-medium flex items-center gap-2 flex-wrap">
                       <span>{activeTrip.origin} → {activeTrip.destination}</span>
                       <span aria-hidden="true">·</span>
                       <span>Starts {formatShortDate(activeTrip.startDate)}</span>
                       <span aria-hidden="true">·</span>
                       <span>{activeTrip.vehicleMode}</span>
                     </p>
-                    <h2 className="font-display text-2xl font-semibold leading-tight">
+                    <h2 className="font-display text-2xl font-bold text-[#E6FFF4] leading-tight">
                       {activeTrip.title}
                     </h2>
                   </div>
@@ -283,7 +281,7 @@ export function TripsLibraryView({
                           `Review my saved trip "${activeTrip.title}" (${activeTrip.origin} to ${activeTrip.destination}, ${activeTrip.days} days, ${activeTrip.vehicleMode}). Are any of my saved documents expiring before or during this trip, and what should I double-check?`
                         )
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#E6FFF4] bg-[#001711]/55 border border-[#00E29F]/30 rounded-full hover:bg-[#001711]/80 whitespace-nowrap"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>Check Readiness</span>
@@ -291,7 +289,7 @@ export function TripsLibraryView({
                     <button
                       type="button"
                       onClick={() => handleExportMarkdown(activeTrip)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#E6FFF4] bg-[#001711]/55 border border-[#00E29F]/30 rounded-full hover:bg-[#001711]/80 whitespace-nowrap"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Export</span>
@@ -301,7 +299,7 @@ export function TripsLibraryView({
                         type="button"
                         disabled={busyId === activeTrip.id}
                         onClick={() => handleComplete(activeTrip)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-900 bg-emerald-400 rounded-lg hover:bg-emerald-300 whitespace-nowrap disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-mint-btn rounded-full whitespace-nowrap disabled:opacity-60"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Complete</span>
@@ -312,47 +310,47 @@ export function TripsLibraryView({
                       disabled={busyId === activeTrip.id}
                       onClick={() => handleDelete(activeTrip)}
                       aria-label="Delete trip"
-                      className="p-2 text-white/90 hover:text-white bg-white/10 border border-white/25 rounded-lg hover:bg-red-500/80 transition-colors disabled:opacity-60"
+                      className="p-2 text-[#FFEFEF] bg-rose-btn rounded-full transition-colors disabled:opacity-60"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
-                <p className="text-sm text-sky-50/95 leading-relaxed">{activeTrip.summary}</p>
+                <p className="text-sm text-[#C8FFE1]/95 leading-relaxed">{activeTrip.summary}</p>
               </div>
 
               <div className="p-5 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded-xl bg-sky-50 border border-sky-200/80 p-3.5 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
+                  <div className="rounded-xl bg-grad-emerald/70 border border-[#00E29F]/25 p-3.5 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-mint-btn text-[#003825] flex items-center justify-center shrink-0">
                       <Route className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs text-sky-800">Distance</p>
-                      <p className="font-mono tabular-nums text-sm font-semibold text-slate-900">
+                      <p className="text-xs text-[#C8FFE1]/80">Distance</p>
+                      <p className="font-mono tabular-nums text-sm font-semibold text-[#E6FFF4]">
                         {activeTrip.totalDistance}
                       </p>
                     </div>
                   </div>
-                  <div className="rounded-xl bg-emerald-50 border border-emerald-200/80 p-3.5 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <div className="rounded-xl bg-grad-cyan p-3.5 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-[#6CD3F7] text-[#002430] flex items-center justify-center shrink-0">
                       <Clock className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs text-emerald-800">Drive time</p>
-                      <p className="font-mono tabular-nums text-sm font-semibold text-slate-900">
+                      <p className="text-xs text-[#E2F6FF]/80">Drive time</p>
+                      <p className="font-mono tabular-nums text-sm font-semibold text-[#E6FFF4]">
                         {activeTrip.estimatedDuration}
                       </p>
                     </div>
                   </div>
-                  <div className="rounded-xl bg-amber-50 border border-amber-200/80 p-3.5 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+                  <div className="rounded-xl bg-grad-rose p-3.5 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-[#FFEFEF] text-[#920028] flex items-center justify-center shrink-0">
                       <Wallet className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs text-amber-900">Budget</p>
-                      <p className="font-mono tabular-nums text-sm font-semibold text-slate-900">
+                      <p className="text-xs text-[#FFEFEF]/80">Budget</p>
+                      <p className="font-mono tabular-nums text-sm font-semibold text-[#FFEFEF]">
                         {formatCurrency(activeTrip.estimatedBudget, activeTrip.currency)}
                       </p>
                     </div>
@@ -360,14 +358,14 @@ export function TripsLibraryView({
                 </div>
 
                 {activeTrip.status === 'completed' && (
-                  <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                  <p className="text-xs text-[#00FEB4] bg-[#00251C] border border-[#00E29F]/30 rounded-lg px-3 py-2">
                     This trip is marked completed and locked as read-only.
                   </p>
                 )}
               </div>
             </div>
 
-            {/* Colorful Day-by-Day Timeline */}
+            {/* Day-by-Day Timeline */}
             <div className="space-y-5">
               {activeTrip.itineraryDays.map((day) => {
                 const palette = getDayPalette(day.day);
@@ -375,20 +373,20 @@ export function TripsLibraryView({
                 return (
                   <div
                     key={day.day}
-                    className={`rounded-2xl overflow-hidden border ${palette.border} bg-white shadow-xs`}
+                    className={`rounded-2xl overflow-hidden border ${palette.border} bg-cyber-card card-3d`}
                   >
                     <div
-                      className={`bg-gradient-to-r ${palette.headerGradient} px-6 py-4 text-white flex flex-wrap items-center justify-between gap-2`}
+                      className={`bg-gradient-to-r ${palette.headerGradient} px-6 py-4 text-[#E6FFF4] flex flex-wrap items-center justify-between gap-2`}
                     >
                       <div>
-                        <p className="text-xs text-white/85 font-mono tabular-nums">
+                        <p className="text-xs text-[#E6FFF4]/80 font-mono tabular-nums">
                           Day {day.day} · {day.stops.length} stops
                         </p>
                         <h3 className="font-display text-lg font-semibold leading-snug">
                           {day.theme}
                         </h3>
                       </div>
-                      <span className="text-xs font-mono tabular-nums font-medium text-white bg-white/15 border border-white/25 rounded-lg px-3 py-1.5 shrink-0">
+                      <span className="text-xs font-mono tabular-nums font-semibold text-[#E6FFF4] bg-[#00110C]/40 border border-white/20 rounded-full px-3.5 py-1.5 shrink-0">
                         Est. {formatCurrency(daySubtotal, activeTrip.currency)}
                       </span>
                     </div>
@@ -410,12 +408,12 @@ export function TripsLibraryView({
                                 disabled={activeTrip.status === 'completed' || busyId === activeTrip.id}
                                 onClick={() => handleToggleStop(activeTrip, day.day, idx)}
                                 aria-label={`Toggle stop ${stop.name}`}
-                                className={`relative z-10 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors shadow-xs disabled:opacity-70 ${
-                                  stop.completed ? 'bg-emerald-600 text-white' : stopStyle.iconBg
+                                className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors disabled:opacity-70 ${
+                                  stop.completed ? 'bg-[#00FEB4] text-[#003825]' : stopStyle.iconBg
                                 }`}
                               >
                                 {stop.completed ? (
-                                  <Check className="w-4 h-4" strokeWidth={2.5} />
+                                  <Check className="w-4 h-4" strokeWidth={2.75} />
                                 ) : (
                                   <StopCategoryIcon categoryKey={stopStyle.key} />
                                 )}
@@ -426,16 +424,16 @@ export function TripsLibraryView({
                                   <div className="min-w-0">
                                     <p
                                       className={`text-sm font-semibold ${
-                                        stop.completed ? 'line-through text-slate-400' : 'text-slate-900'
+                                        stop.completed ? 'line-through text-[#7FB6A4]/60' : 'text-[#E6FFF4]'
                                       }`}
                                     >
                                       {stop.name}
                                     </p>
                                     <p className="text-xs flex items-center gap-2 flex-wrap mt-0.5">
-                                      <span className="font-mono tabular-nums text-slate-500">
+                                      <span className="font-mono tabular-nums text-[#7FB6A4]">
                                         {stop.time}
                                       </span>
-                                      <span aria-hidden="true" className="text-slate-300">·</span>
+                                      <span aria-hidden="true" className="text-[#185142]">·</span>
                                       <span className={`font-medium ${stopStyle.labelText}`}>
                                         {stop.category}
                                       </span>
@@ -443,7 +441,7 @@ export function TripsLibraryView({
                                   </div>
                                   <span
                                     className={`text-xs font-mono tabular-nums font-semibold shrink-0 ${
-                                      stop.estimatedCost > 0 ? stopStyle.costText : 'text-emerald-700'
+                                      stop.estimatedCost > 0 ? stopStyle.costText : 'text-[#00FEB4]'
                                     }`}
                                   >
                                     {stop.estimatedCost > 0
@@ -451,7 +449,7 @@ export function TripsLibraryView({
                                       : 'Free'}
                                   </span>
                                 </div>
-                                <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                                <p className="text-xs sm:text-sm text-[#9bd1be] mt-1 leading-relaxed">
                                   {stop.description}
                                 </p>
                               </div>
@@ -465,25 +463,25 @@ export function TripsLibraryView({
               })}
             </div>
 
-            {/* Colorful Checklist */}
-            <div className="bg-white border border-sky-200/80 rounded-2xl overflow-hidden shadow-xs">
-              <div className="bg-gradient-to-r from-sky-50 to-teal-50 px-6 py-4 border-b border-sky-100 space-y-2.5">
+            {/* Checklist */}
+            <div className="bg-cyber-card border border-[#185142] rounded-2xl overflow-hidden card-3d">
+              <div className="bg-grad-cyan px-6 py-4 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-display text-base font-semibold text-slate-900">
+                  <h3 className="font-display text-base font-semibold text-[#E6FFF4]">
                     Trip checklist
                   </h3>
-                  <span className="text-xs font-mono tabular-nums font-medium text-sky-800">
+                  <span className="text-xs font-mono tabular-nums font-semibold text-[#00FEB4]">
                     {activeChecklistDone}/{activeTrip.checklist.length} checked
                   </span>
                 </div>
-                <div className="h-2 w-full bg-white rounded-full overflow-hidden border border-sky-100">
+                <div className="h-2 w-full bg-[#001711]/55 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-sky-600 to-emerald-500 transition-all duration-200"
+                    className="h-full bg-[#00FEB4] transition-all duration-200"
                     style={{ width: `${activeChecklistPct}%` }}
                   />
                 </div>
               </div>
-              <div className="p-6 divide-y divide-slate-100">
+              <div className="p-6 divide-y divide-[#185142]/70">
                 {activeTrip.checklist.map((item) => (
                   <button
                     key={item.id}
@@ -495,16 +493,16 @@ export function TripsLibraryView({
                     <span
                       className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                         item.done
-                          ? 'bg-emerald-600 border-emerald-600 text-white'
-                          : 'bg-white border-slate-300'
+                          ? 'bg-[#00FEB4] border-[#00FEB4] text-[#003825]'
+                          : 'bg-[#00251C] border-[#185142]'
                       }`}
                     >
-                      {item.done && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                      {item.done && <Check className="w-3 h-3" strokeWidth={2.75} />}
                     </span>
                     <div>
                       <p
                         className={`text-sm ${
-                          item.done ? 'line-through text-slate-400' : 'text-slate-800'
+                          item.done ? 'line-through text-[#7FB6A4]/60' : 'text-[#E6FFF4]'
                         }`}
                       >
                         {item.label}

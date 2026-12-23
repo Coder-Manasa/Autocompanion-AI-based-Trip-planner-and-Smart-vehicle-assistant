@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Send, RotateCcw, AlertCircle, Sparkles } from 'lucide-react';
+import { Loader2, Send, RotateCcw, AlertCircle } from 'lucide-react';
 import type { ChatMessage, SavedMap, TravelDocument, Trip, VehicleService } from '../types';
 import { getExpiryStatus } from '../lib/dateUtils';
 import { MarkdownText } from './MarkdownText';
 import { apiUrl } from '../lib/api';
+import { AssistantPulseRings } from './CockpitGraphics';
 
 interface AssistantViewProps {
   trips: Trip[];
@@ -21,6 +22,22 @@ const STARTER_PROMPTS = [
   'Give me a pre-departure inspection checklist for a 500 km road trip.',
   'What documents (RC, Insurance, PUC, DL) must I carry for highway travel?',
   'Summarize my saved trips and downloaded offline maps.',
+];
+
+const WAVE_BARS = [
+  { x: 18, h: 12, fill: '#00E29F', d: '0s' },
+  { x: 34, h: 20, fill: '#6CD3F7', d: '0.15s' },
+  { x: 50, h: 30, fill: '#00FEB4', d: '0.3s' },
+  { x: 66, h: 16, fill: '#6CD3F7', d: '0.45s' },
+  { x: 82, h: 24, fill: '#00E29F', d: '0.6s' },
+  { x: 98, h: 14, fill: '#FF8890', d: '0.2s' },
+  { x: 114, h: 32, fill: '#00FEB4', d: '0.5s' },
+  { x: 130, h: 22, fill: '#6CD3F7', d: '0.35s' },
+  { x: 146, h: 14, fill: '#00E29F', d: '0.1s' },
+  { x: 162, h: 26, fill: '#FF8890', d: '0.4s' },
+  { x: 178, h: 18, fill: '#6CD3F7', d: '0.25s' },
+  { x: 194, h: 24, fill: '#00FEB4', d: '0.55s' },
+  { x: 210, h: 12, fill: '#00E29F', d: '0.3s' },
 ];
 
 function loadSavedMessages(): ChatMessage[] {
@@ -216,17 +233,15 @@ export function AssistantView({
   }, [messages, loading]);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl flex flex-col h-[calc(100vh-11rem)] lg:h-[calc(100vh-8.5rem)] min-h-[460px] shadow-xs overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-200 bg-gradient-to-r from-slate-900 via-blue-900 to-teal-800 text-white flex items-center justify-between gap-4 shrink-0">
+    <div className="bg-grad-obsidian border border-[#185142] rounded-2xl flex flex-col h-[calc(100vh-11rem)] lg:h-[calc(100vh-8.5rem)] min-h-[480px] card-3d overflow-hidden">
+      <div className="px-6 py-4 border-b border-[#185142] bg-[#001711] flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4 text-amber-300" />
-          </div>
+          <AssistantPulseRings className="w-11 h-11 shrink-0" />
           <div className="min-w-0">
-            <h2 className="font-display text-base font-semibold">
+            <h2 className="font-display text-base font-semibold text-[#E6FFF4]">
               Trip & Compliance AI Assistant
             </h2>
-            <p className="text-xs text-sky-200 truncate">
+            <p className="text-xs text-[#7FB6A4] truncate">
               Connected to {trips.length} trips · {documents.length} docs · {services.length} services ·{' '}
               {savedMaps.length} offline maps
             </p>
@@ -240,7 +255,7 @@ export function AssistantView({
               setError(null);
               sessionStorage.removeItem(CHAT_STORAGE_KEY);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#C1FAE6] bg-[#00251C] border border-[#185142] rounded-full hover:border-[#00E29F] hover:text-[#E6FFF4] whitespace-nowrap shrink-0"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>New chat</span>
@@ -251,11 +266,29 @@ export function AssistantView({
       <div className="flex-1 overflow-y-auto p-6 space-y-5">
         {messages.length === 0 ? (
           <div className="max-w-xl mx-auto py-8 space-y-6 text-center">
+            <div className="flex flex-col items-center gap-3">
+              <AssistantPulseRings className="w-24 h-24 animate-float-gentle" />
+              <svg viewBox="0 0 232 48" className="w-56 h-12 mx-auto" aria-hidden="true">
+                {WAVE_BARS.map((bar) => (
+                  <rect
+                    key={bar.x}
+                    x={bar.x}
+                    y={24 - bar.h / 2}
+                    width="5"
+                    height={bar.h}
+                    rx="2.5"
+                    fill={bar.fill}
+                    className="wave-bar"
+                    style={{ animationDelay: bar.d }}
+                  />
+                ))}
+              </svg>
+            </div>
             <div className="space-y-2">
-              <h3 className="font-display text-xl font-semibold text-slate-900">
+              <h3 className="font-display text-xl font-semibold text-[#E6FFF4]">
                 Ask anything about your rides, routes, or paperwork
               </h3>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-[#7FB6A4]">
                 The assistant reads your trips, RC/Insurance/PUC/DL documents, service logs, and offline maps to give tailored answers.
               </p>
             </div>
@@ -265,7 +298,7 @@ export function AssistantView({
                   key={prompt}
                   type="button"
                   onClick={() => void sendMessage(prompt)}
-                  className="p-3.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl hover:border-sky-300 hover:bg-sky-50/60 hover:text-sky-800 transition-colors leading-relaxed"
+                  className="p-3.5 text-xs font-medium text-[#C1FAE6] bg-[#00251C] border border-[#185142] rounded-xl hover:border-[#00FEB4] hover:text-[#E6FFF4] transition-colors leading-relaxed"
                 >
                   {prompt}
                 </button>
@@ -283,8 +316,8 @@ export function AssistantView({
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-3 ${
                     msg.role === 'user'
-                      ? 'bg-gradient-to-r from-blue-700 to-sky-600 text-white text-sm leading-relaxed'
-                      : 'bg-slate-50 border border-slate-200 text-slate-900'
+                      ? 'bg-grad-cyan border border-[#6CD3F7]/30 text-[#E2F6FF] text-sm leading-relaxed'
+                      : 'bg-[#00251C] border border-[#185142] text-[#C1FAE6]'
                   }`}
                 >
                   {msg.role === 'user' ? (
@@ -303,10 +336,10 @@ export function AssistantView({
             (m) => m.role === 'assistant' && m.content.trim().length > 0 && m.id === messages[messages.length - 1]?.id
           ) && (
             <div className="flex justify-start">
-              <div className="bg-sky-50 border border-sky-200 rounded-xl px-4 py-2.5 inline-flex items-center gap-2.5 text-xs text-sky-900">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-700" />
+              <div className="bg-[#00251C] border border-[#185142] rounded-full px-4 py-2 inline-flex items-center gap-2.5 text-xs text-[#C1FAE6]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00FEB4]" />
                 <span>Thinking...</span>
-                <span className="font-mono tabular-nums text-sky-700">
+                <span className="font-mono tabular-nums text-[#00FEB4]">
                   {elapsedSec.toFixed(1)}s
                 </span>
               </div>
@@ -314,7 +347,7 @@ export function AssistantView({
           )}
 
         {error && (
-          <div className="flex items-start gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">
+          <div className="flex items-start gap-2 text-xs text-[#FFEFEF] bg-grad-rose border border-[#FF8890]/40 rounded-lg p-3">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
@@ -327,20 +360,20 @@ export function AssistantView({
           e.preventDefault();
           void sendMessage(input);
         }}
-        className="p-4 border-t border-slate-200 bg-slate-50/60 flex items-center gap-2 shrink-0"
+        className="p-4 border-t border-[#185142] bg-[#001711] flex items-center gap-2.5 shrink-0"
       >
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about services, renewals, charging stops, or routes..."
-          className="flex-1 px-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600/20 focus:border-sky-600"
+          className="flex-1 px-4 py-2.5 text-sm cockpit-input rounded-full"
         />
         <button
           type="submit"
           disabled={loading || !input.trim()}
           aria-label="Send message"
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-blue-700 to-teal-600 rounded-xl hover:opacity-95 disabled:opacity-50 transition-all whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-semibold bg-mint-btn rounded-full disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
         >
           <Send className="w-4 h-4" />
           <span className="hidden sm:inline">Send</span>

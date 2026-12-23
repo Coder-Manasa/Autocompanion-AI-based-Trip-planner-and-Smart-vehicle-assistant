@@ -6,7 +6,6 @@ import {
   Clock,
   Compass,
   Loader2,
-  MapPin,
   Printer,
   RotateCcw,
   Route,
@@ -33,6 +32,7 @@ import {
   getStopStyle,
 } from '../lib/itineraryTheme';
 import { StopCategoryIcon } from './StopCategoryIcon';
+import { CompassOrbitGraphic } from './CockpitGraphics';
 
 interface TripPlannerViewProps {
   uid: string;
@@ -62,13 +62,13 @@ const INITIAL_STATUS = 'Analyzing route, distances & vehicle timing...';
 const QUICK_IDEAS: Array<{
   label: string;
   subtitle: string;
-  gradient: string;
+  cardClass: string;
   draft: Partial<TripPlannerDraft>;
 }> = [
   {
     label: 'Mysuru → Coorg',
     subtitle: '2 days · Coffee estates & hills',
-    gradient: 'from-emerald-600 to-teal-700',
+    cardClass: 'bg-grad-emerald border border-[#00E29F]/30',
     draft: {
       origin: 'Mysuru',
       destination: 'Coorg',
@@ -83,7 +83,7 @@ const QUICK_IDEAS: Array<{
   {
     label: 'Bengaluru → Goa',
     subtitle: '4 days · Coastal highway escape',
-    gradient: 'from-sky-600 to-blue-700',
+    cardClass: 'bg-grad-cyan border border-[#6CD3F7]/30',
     draft: {
       origin: 'Bengaluru',
       destination: 'Goa',
@@ -98,7 +98,7 @@ const QUICK_IDEAS: Array<{
   {
     label: 'Ooty → Gokarna',
     subtitle: '3 days · Mist mountains to sea',
-    gradient: 'from-amber-500 to-orange-600',
+    cardClass: 'bg-grad-rose border border-[#FF8890]/30',
     draft: {
       origin: 'Ooty',
       destination: 'Gokarna',
@@ -360,34 +360,10 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
 
   const budgetSegments = plan
     ? [
-        {
-          label: 'Stays',
-          value: plan.budgetBreakdown.stays,
-          color: 'bg-indigo-600',
-          swatch: 'bg-indigo-600',
-          text: 'text-indigo-800',
-        },
-        {
-          label: 'Fuel / Transit',
-          value: plan.budgetBreakdown.fuelOrTransit,
-          color: 'bg-emerald-600',
-          swatch: 'bg-emerald-600',
-          text: 'text-emerald-800',
-        },
-        {
-          label: 'Food',
-          value: plan.budgetBreakdown.food,
-          color: 'bg-amber-500',
-          swatch: 'bg-amber-500',
-          text: 'text-amber-800',
-        },
-        {
-          label: 'Tolls & Stops',
-          value: plan.budgetBreakdown.activitiesAndTolls,
-          color: 'bg-rose-500',
-          swatch: 'bg-rose-500',
-          text: 'text-rose-800',
-        },
+        { label: 'Stays', value: plan.budgetBreakdown.stays, color: 'bg-[#6CD3F7]', text: 'text-[#6CD3F7]' },
+        { label: 'Fuel / Transit', value: plan.budgetBreakdown.fuelOrTransit, color: 'bg-[#00FEB4]', text: 'text-[#00E29F]' },
+        { label: 'Food', value: plan.budgetBreakdown.food, color: 'bg-[#FF8890]', text: 'text-[#FF8890]' },
+        { label: 'Tolls & Stops', value: plan.budgetBreakdown.activitiesAndTolls, color: 'bg-[#006780]', text: 'text-[#E2F6FF]' },
       ]
     : [];
 
@@ -396,15 +372,15 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
       {/* Form Column */}
       <form
         onSubmit={handleGenerate}
-        className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-xs no-print"
+        className="lg:col-span-4 bg-cyber-card border border-[#185142] rounded-2xl p-6 space-y-5 card-3d no-print"
       >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-teal-600 text-white flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-full bg-mint-btn text-[#003825] flex items-center justify-center shrink-0">
             <Compass className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-semibold text-slate-900">Trip details</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="font-display text-lg font-semibold text-[#E6FFF4]">Trip details</h2>
+            <p className="text-xs text-[#7FB6A4]">
               Tailored to your vehicle and saved documents.
             </p>
           </div>
@@ -412,7 +388,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
 
         <div className="space-y-4">
           <div>
-            <label htmlFor="origin" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="origin" className="block text-xs font-medium text-[#C1FAE6] mb-1.5">
               Origin
             </label>
             <input
@@ -423,12 +399,12 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
               value={draft.origin}
               onChange={(e) => setDraft({ ...draft, origin: e.target.value })}
               placeholder="e.g. Bengaluru"
-              className="w-full px-3 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
+              className="w-full px-3.5 py-2 text-sm cockpit-input rounded-lg"
             />
           </div>
 
           <div>
-            <label htmlFor="destination" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="destination" className="block text-xs font-medium text-[#C1FAE6] mb-1.5">
               Destination
             </label>
             <input
@@ -439,13 +415,13 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
               value={draft.destination}
               onChange={(e) => setDraft({ ...draft, destination: e.target.value })}
               placeholder="e.g. Coorg"
-              className="w-full px-3 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
+              className="w-full px-3.5 py-2 text-sm cockpit-input rounded-lg"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="startDate" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="startDate" className="block text-xs font-medium text-[#C1FAE6] mb-1.5">
                 Start date
               </label>
               <input
@@ -453,11 +429,11 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                 type="date"
                 value={draft.startDate}
                 onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-                className="w-full px-3 py-2 text-sm font-mono bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full px-3 py-2 text-sm font-mono cockpit-input rounded-lg"
               />
             </div>
             <div>
-              <label htmlFor="days" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="days" className="block text-xs font-medium text-[#C1FAE6] mb-1.5">
                 Days (1–14)
               </label>
               <input
@@ -469,14 +445,14 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                 onChange={(e) =>
                   setDraft({ ...draft, days: Math.min(Math.max(Number(e.target.value) || 1, 1), 14) })
                 }
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums cockpit-input rounded-lg"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="travelers" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="travelers" className="block text-xs font-medium text-[#C1FAE6] mb-1.5">
                 Travelers
               </label>
               <input
@@ -491,18 +467,18 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                     travelers: Math.min(Math.max(Number(e.target.value) || 1, 1), 20),
                   })
                 }
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums cockpit-input rounded-lg"
               />
             </div>
             <div>
-              <label htmlFor="currency" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="currency" className="block text-xs font-medium text-[#C1FAE6] mb-1.5">
                 Currency
               </label>
               <select
                 id="currency"
                 value={draft.currency}
                 onChange={(e) => setDraft({ ...draft, currency: e.target.value as CurrencyCode })}
-                className="w-full px-3 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full px-3 py-2 text-sm cockpit-input rounded-lg"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c} value={c}>
@@ -515,14 +491,14 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="vehicleMode" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="vehicleMode" className="block text-xs font-medium text-[#C1FAE6] mb-1.5">
                 Vehicle / mode
               </label>
               <select
                 id="vehicleMode"
                 value={draft.vehicleMode}
                 onChange={(e) => setDraft({ ...draft, vehicleMode: e.target.value as VehicleMode })}
-                className="w-full px-3 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full px-3 py-2 text-sm cockpit-input rounded-lg"
               >
                 {VEHICLES.map((v) => (
                   <option key={v} value={v}>
@@ -532,14 +508,14 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
               </select>
             </div>
             <div>
-              <label htmlFor="budgetTier" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="budgetTier" className="block text-xs font-medium text-[#C1FAE6] mb-1.5">
                 Budget tier
               </label>
               <select
                 id="budgetTier"
                 value={draft.budgetTier}
                 onChange={(e) => setDraft({ ...draft, budgetTier: e.target.value as BudgetTier })}
-                className="w-full px-3 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full px-3 py-2 text-sm cockpit-input rounded-lg"
               >
                 {BUDGET_TIERS.map((b) => (
                   <option key={b} value={b}>
@@ -551,7 +527,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
           </div>
 
           <div>
-            <label htmlFor="interests" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="interests" className="block text-xs font-medium text-[#C1FAE6] mb-1.5">
               Interests & stops
             </label>
             <textarea
@@ -561,12 +537,12 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
               value={draft.interests}
               onChange={(e) => setDraft({ ...draft, interests: e.target.value })}
               placeholder="Scenic overlooks, local food, fast chargers, museums"
-              className="w-full px-3 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-none"
+              className="w-full px-3.5 py-2 text-sm cockpit-input rounded-lg resize-none"
             />
           </div>
 
           <div>
-            <label htmlFor="notes" className="block text-xs font-medium text-slate-700 mb-1.5">
+            <label htmlFor="notes" className="block text-xs font-medium text-[#C1FAE6] mb-1.5">
               Constraints or notes
             </label>
             <textarea
@@ -576,13 +552,13 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
               value={draft.notes}
               onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
               placeholder="Avoid night driving, pet-friendly stays, toll passes"
-              className="w-full px-3 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 resize-none"
+              className="w-full px-3.5 py-2 text-sm cockpit-input rounded-lg resize-none"
             />
           </div>
         </div>
 
         {error && (
-          <div className="flex items-start gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">
+          <div className="flex items-start gap-2 text-xs text-[#FFEFEF] bg-grad-rose border border-[#FF8890]/40 rounded-lg p-3">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
@@ -591,7 +567,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
         <button
           type="submit"
           disabled={generating}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-blue-700 via-sky-600 to-teal-600 rounded-xl hover:from-blue-800 hover:via-sky-700 hover:to-teal-700 disabled:opacity-65 transition-all whitespace-nowrap shadow-xs"
+          className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-mint-btn rounded-full disabled:opacity-65 transition-all whitespace-nowrap shadow-[0_8px_22px_-6px_rgba(0,254,180,0.45)]"
         >
           {generating ? (
             <>
@@ -610,22 +586,22 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
       {/* Output Column */}
       <div className="lg:col-span-8 space-y-6">
         {!plan && !generating && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 space-y-8 shadow-xs">
+          <div className="bg-cyber-card border border-[#185142] rounded-2xl p-8 sm:p-10 space-y-8 card-3d">
             <div className="text-center space-y-3 max-w-lg mx-auto">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500 via-blue-600 to-teal-600 text-white flex items-center justify-center shadow-sm">
-                <MapPin className="w-7 h-7" strokeWidth={1.75} />
+              <div className="flex justify-center">
+                <CompassOrbitGraphic className="w-28 h-28 animate-float-gentle" />
               </div>
-              <h3 className="font-display text-xl font-semibold text-slate-900 text-balance">
-                Your colorful road-trip plan will appear here
+              <h3 className="font-display text-xl font-semibold text-[#E6FFF4] text-balance">
+                Your AI road-trip plan will appear here
               </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-[#7FB6A4] leading-relaxed">
                 Enter your route on the left for a day-by-day visual timeline with charging or fuel stops, live budget split, packing checklist, and safety tips.
               </p>
             </div>
 
             <div className="space-y-3">
-              <p className="text-xs font-medium text-slate-500 text-center">
-                Or start with a popular route idea
+              <p className="text-xs font-medium text-[#7FB6A4] text-center">
+                Or launch with a popular route idea
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {QUICK_IDEAS.map((idea) => (
@@ -633,10 +609,10 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                     key={idea.label}
                     type="button"
                     onClick={() => setDraft((prev) => ({ ...prev, ...idea.draft }))}
-                    className={`rounded-xl p-4 text-left text-white bg-gradient-to-br ${idea.gradient} hover:opacity-95 transition-transform duration-150 hover:-translate-y-0.5 shadow-xs`}
+                    className={`card-3d rounded-xl p-4 text-left text-[#E6FFF4] ${idea.cardClass}`}
                   >
                     <p className="font-display text-sm font-semibold">{idea.label}</p>
-                    <p className="text-xs text-white/85 mt-1">{idea.subtitle}</p>
+                    <p className="text-xs text-[#E6FFF4]/80 mt-1">{idea.subtitle}</p>
                   </button>
                 ))}
               </div>
@@ -645,38 +621,36 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
         )}
 
         {generating && (
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-            <div className="h-1.5 w-full bg-slate-100 overflow-hidden">
+          <div className="bg-cyber-card border border-[#185142] rounded-2xl overflow-hidden card-3d">
+            <div className="h-1.5 w-full bg-[#00251C] overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-sky-500 via-emerald-500 to-amber-500 transition-all duration-500 ease-out rounded-full"
+                className="h-full bg-gradient-to-r from-[#00FEB4] via-[#6CD3F7] to-[#FF8890] transition-all duration-500 ease-out rounded-full"
                 style={{ width: `${streamProgress}%` }}
               />
             </div>
             <div className="p-8 space-y-6">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                  </div>
+                  <CompassOrbitGraphic className="w-12 h-12 shrink-0" />
                   <div className="min-w-0">
-                    <p className="font-display text-base font-semibold text-slate-900">
+                    <p className="font-display text-base font-semibold text-[#E6FFF4]">
                       Building your trip plan
                     </p>
-                    <p className="text-xs text-slate-600 truncate">{streamMessage}</p>
+                    <p className="text-xs text-[#7FB6A4] truncate">{streamMessage}</p>
                   </div>
                 </div>
-                <span className="text-xs font-mono tabular-nums text-slate-500 shrink-0">
+                <span className="text-xs font-mono tabular-nums text-[#00FEB4] shrink-0">
                   {elapsedSec.toFixed(1)}s
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-4 animate-pulse">
-                <div className="h-20 bg-sky-50 border border-sky-100 rounded-xl" />
-                <div className="h-20 bg-emerald-50 border border-emerald-100 rounded-xl" />
-                <div className="h-20 bg-amber-50 border border-amber-100 rounded-xl" />
+                <div className="h-20 bg-[#003c2b] border border-[#185142] rounded-xl" />
+                <div className="h-20 bg-[#003c4a] border border-[#16596e] rounded-xl" />
+                <div className="h-20 bg-[#4c0d20] border border-[#7d1d38] rounded-xl" />
               </div>
               <div className="space-y-3 animate-pulse">
-                <div className="h-24 bg-slate-100 rounded-xl" />
-                <div className="h-24 bg-slate-100 rounded-xl" />
+                <div className="h-24 bg-[#00251C] border border-[#185142] rounded-xl" />
+                <div className="h-24 bg-[#00251C] border border-[#185142] rounded-xl" />
               </div>
             </div>
           </div>
@@ -684,12 +658,12 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
 
         {plan && !generating && (
           <div className="space-y-6 animate-card-enter">
-            {/* Vibrant Hero Header Card */}
-            <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs">
-              <div className="bg-gradient-to-r from-slate-900 via-blue-900 to-teal-800 p-6 sm:p-7 text-white space-y-4">
+            {/* Cockpit Hero Header Card */}
+            <div className="rounded-2xl overflow-hidden border border-[#185142] bg-cyber-card card-3d">
+              <div className="bg-grad-emerald cockpit-shimmer p-6 sm:p-7 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="space-y-2 min-w-0">
-                    <p className="text-xs text-sky-200 flex items-center gap-2 flex-wrap">
+                    <p className="text-xs text-[#00FEB4] font-medium flex items-center gap-2 flex-wrap">
                       <span>{draft.origin} → {draft.destination}</span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono tabular-nums">{draft.days} days</span>
@@ -698,7 +672,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                       <span aria-hidden="true">·</span>
                       <span>{draft.vehicleMode}</span>
                     </p>
-                    <h2 className="font-display text-2xl sm:text-3xl font-semibold leading-tight text-balance">
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#E6FFF4] leading-tight text-balance">
                       {plan.title}
                     </h2>
                   </div>
@@ -707,7 +681,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#E6FFF4] bg-[#001711]/55 border border-[#00E29F]/30 rounded-full hover:bg-[#001711]/80 transition-colors whitespace-nowrap"
                     >
                       <Printer className="w-3.5 h-3.5" />
                       <span>Print</span>
@@ -715,7 +689,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                     <button
                       type="button"
                       onClick={() => setPlan(null)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/10 border border-white/25 rounded-lg hover:bg-white/20 transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#E6FFF4] bg-[#001711]/55 border border-[#00E29F]/30 rounded-full hover:bg-[#001711]/80 transition-colors whitespace-nowrap"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Clear</span>
@@ -724,7 +698,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                       type="button"
                       onClick={handleSaveTrip}
                       disabled={saving}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-900 bg-amber-400 rounded-lg hover:bg-amber-300 disabled:opacity-60 transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-mint-btn rounded-full disabled:opacity-60 transition-colors whitespace-nowrap"
                     >
                       {saving ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -736,49 +710,49 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                   </div>
                 </div>
 
-                <p className="text-sm text-sky-50/95 leading-relaxed max-w-2xl">
+                <p className="text-sm text-[#C8FFE1]/95 leading-relaxed max-w-2xl">
                   {plan.summary}
                 </p>
               </div>
 
-              {/* Colorful Summary Metric Tiles */}
+              {/* Signature Summary Metric Tiles */}
               <div className="p-6 space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                  <div className="rounded-xl bg-sky-50 border border-sky-200/80 p-4 flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
+                  <div className="rounded-xl bg-grad-emerald/75 border border-[#00E29F]/25 p-4 flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-full bg-mint-btn text-[#003825] flex items-center justify-center shrink-0">
                       <Route className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs font-medium text-sky-800">Total distance</p>
-                      <p className="font-mono tabular-nums text-lg font-semibold text-slate-900 mt-0.5">
+                      <p className="text-xs font-medium text-[#C8FFE1]/85">Total distance</p>
+                      <p className="font-mono tabular-nums text-lg font-semibold text-[#E6FFF4] mt-0.5">
                         {plan.totalDistance}
                       </p>
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-emerald-50 border border-emerald-200/80 p-4 flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <div className="rounded-xl bg-grad-cyan p-4 flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-full bg-[#6CD3F7] text-[#002430] flex items-center justify-center shrink-0">
                       <Clock className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs font-medium text-emerald-800">Drive time</p>
-                      <p className="font-mono tabular-nums text-lg font-semibold text-slate-900 mt-0.5">
+                      <p className="text-xs font-medium text-[#E2F6FF]/85">Drive time</p>
+                      <p className="font-mono tabular-nums text-lg font-semibold text-[#E6FFF4] mt-0.5">
                         {plan.estimatedDuration}
                       </p>
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-amber-50 border border-amber-200/80 p-4 flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+                  <div className="rounded-xl bg-grad-rose p-4 flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-full bg-[#FFEFEF] text-[#920028] flex items-center justify-center shrink-0">
                       <Wallet className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs font-medium text-amber-900">Estimated budget</p>
-                      <p className="font-mono tabular-nums text-lg font-semibold text-slate-900 mt-0.5">
+                      <p className="text-xs font-medium text-[#FFEFEF]/85">Estimated budget</p>
+                      <p className="font-mono tabular-nums text-lg font-semibold text-[#FFEFEF] mt-0.5">
                         {formatCurrency(plan.estimatedBudget, draft.currency)}
                       </p>
                       {draft.travelers > 1 && (
-                        <p className="text-xs font-mono tabular-nums text-amber-800/90 mt-0.5">
+                        <p className="text-xs font-mono tabular-nums text-[#FFEFEF]/80 mt-0.5">
                           {formatCurrency(Math.round(plan.estimatedBudget / draft.travelers), draft.currency)} / person
                         </p>
                       )}
@@ -789,12 +763,12 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                 {/* Animated Budget Breakdown Bar */}
                 <div className="space-y-3 pt-1">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-medium text-slate-700">Budget breakdown</p>
-                    <p className="text-xs font-mono tabular-nums text-slate-500">
+                    <p className="text-xs font-semibold text-[#C1FAE6]">Budget breakdown</p>
+                    <p className="text-xs font-mono tabular-nums text-[#7FB6A4]">
                       Tier: {draft.budgetTier}
                     </p>
                   </div>
-                  <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden flex gap-0.5">
+                  <div className="h-3 w-full bg-[#00251C] border border-[#185142] rounded-full overflow-hidden flex gap-0.5">
                     {budgetSegments.map((seg) => (
                       <div
                         key={seg.label}
@@ -809,8 +783,8 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                       const pct = Math.round((seg.value / breakdownTotal) * 100);
                       return (
                         <div key={seg.label} className="space-y-0.5">
-                          <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                            <span className={`w-2.5 h-2.5 rounded-sm shrink-0 ${seg.swatch}`} />
+                          <div className="flex items-center gap-1.5 text-xs text-[#7FB6A4]">
+                            <span className={`w-2.5 h-2.5 rounded-sm shrink-0 ${seg.color}`} />
                             <span>{seg.label}</span>
                           </div>
                           <p className={`text-xs font-mono tabular-nums font-semibold ${seg.text} pl-4`}>
@@ -830,10 +804,10 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                 <button
                   type="button"
                   onClick={() => setActiveDayFilter('all')}
-                  className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-4 py-2 text-xs font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 ${
                     activeDayFilter === 'all'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+                      ? 'bg-mint-btn text-[#003825]'
+                      : 'bg-cyber-surface-low text-[#7FB6A4] border border-[#185142] hover:text-[#E6FFF4]'
                   }`}
                 >
                   All Days ({plan.itineraryDays.length})
@@ -846,10 +820,10 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                       key={day.day}
                       type="button"
                       onClick={() => setActiveDayFilter(day.day)}
-                      className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                      className={`px-4 py-2 text-xs font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? `bg-gradient-to-r ${palette.headerGradient} text-white shadow-xs`
-                          : `bg-white text-slate-700 border border-slate-200 hover:bg-slate-50`
+                          ? `bg-gradient-to-r ${palette.headerGradient} text-[#E6FFF4] border border-white/20`
+                          : 'bg-cyber-surface-low text-[#7FB6A4] border border-[#185142] hover:text-[#E6FFF4]'
                       }`}
                     >
                       Day {day.day}
@@ -859,7 +833,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
               </div>
             )}
 
-            {/* Day-by-Day Colorful Timeline Cards */}
+            {/* Day-by-Day Cockpit Timeline Cards */}
             <div className="space-y-5">
               {visibleDays.map((day) => {
                 const palette = getDayPalette(day.day);
@@ -867,20 +841,20 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                 return (
                   <div
                     key={day.day}
-                    className={`rounded-2xl overflow-hidden border ${palette.border} bg-white shadow-xs`}
+                    className={`rounded-2xl overflow-hidden border ${palette.border} bg-cyber-card card-3d`}
                   >
                     <div
-                      className={`bg-gradient-to-r ${palette.headerGradient} px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3`}
+                      className={`bg-gradient-to-r ${palette.headerGradient} px-6 py-4 text-[#E6FFF4] flex flex-wrap items-center justify-between gap-3`}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs text-white/85 font-mono tabular-nums">
+                        <p className="text-xs text-[#E6FFF4]/80 font-mono tabular-nums">
                           Day {day.day} · {day.stops.length} stops
                         </p>
                         <h3 className="font-display text-lg font-semibold leading-snug">
                           {day.theme}
                         </h3>
                       </div>
-                      <p className="text-xs font-mono tabular-nums font-medium text-white bg-white/15 border border-white/25 rounded-lg px-3 py-1.5 shrink-0">
+                      <p className="text-xs font-mono tabular-nums font-semibold text-[#E6FFF4] bg-[#00110C]/40 border border-white/20 rounded-full px-3.5 py-1.5 shrink-0">
                         Est. {formatCurrency(daySubtotal, draft.currency)}
                       </p>
                     </div>
@@ -898,7 +872,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                           return (
                             <div key={idx} className="relative flex items-start gap-4">
                               <div
-                                className={`relative z-10 w-8 h-8 rounded-lg ${stopStyle.iconBg} flex items-center justify-center shrink-0 shadow-xs`}
+                                className={`relative z-10 w-8 h-8 rounded-full ${stopStyle.iconBg} flex items-center justify-center shrink-0`}
                               >
                                 <StopCategoryIcon categoryKey={stopStyle.key} />
                               </div>
@@ -906,14 +880,14 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                               <div className="flex-1 min-w-0 pb-1">
                                 <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-3">
                                   <div className="min-w-0">
-                                    <p className="text-sm font-semibold text-slate-900">
+                                    <p className="text-sm font-semibold text-[#E6FFF4]">
                                       {stop.name}
                                     </p>
                                     <p className="text-xs flex items-center gap-2 flex-wrap mt-0.5">
-                                      <span className="font-mono tabular-nums text-slate-500">
+                                      <span className="font-mono tabular-nums text-[#7FB6A4]">
                                         {stop.time}
                                       </span>
-                                      <span aria-hidden="true" className="text-slate-300">·</span>
+                                      <span aria-hidden="true" className="text-[#185142]">·</span>
                                       <span className={`font-medium ${stopStyle.labelText}`}>
                                         {stop.category}
                                       </span>
@@ -921,7 +895,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                                   </div>
                                   <span
                                     className={`text-xs font-mono tabular-nums font-semibold shrink-0 ${
-                                      stop.estimatedCost > 0 ? stopStyle.costText : 'text-emerald-700'
+                                      stop.estimatedCost > 0 ? stopStyle.costText : 'text-[#00FEB4]'
                                     }`}
                                   >
                                     {stop.estimatedCost > 0
@@ -929,7 +903,7 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                                       : 'Free'}
                                   </span>
                                 </div>
-                                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-1.5">
+                                <p className="text-xs sm:text-sm text-[#9bd1be] leading-relaxed mt-1.5">
                                   {stop.description}
                                 </p>
                               </div>
@@ -945,24 +919,24 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
 
             {/* Checklist & Safety Tips */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white border border-sky-200/80 rounded-2xl overflow-hidden shadow-xs">
-                <div className="bg-gradient-to-r from-sky-50 to-teal-50 px-6 py-4 border-b border-sky-100 space-y-2.5">
+              <div className="bg-cyber-card border border-[#185142] rounded-2xl overflow-hidden card-3d">
+                <div className="bg-grad-cyan px-6 py-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-base font-semibold text-slate-900">
+                    <h3 className="font-display text-base font-semibold text-[#E6FFF4]">
                       Documents & packing checklist
                     </h3>
-                    <span className="text-xs font-mono tabular-nums font-medium text-sky-800">
+                    <span className="text-xs font-mono tabular-nums font-semibold text-[#00FEB4]">
                       {checklistDoneCount}/{plan.checklist.length} ready
                     </span>
                   </div>
-                  <div className="h-2 w-full bg-white rounded-full overflow-hidden border border-sky-100">
+                  <div className="h-2 w-full bg-[#001711]/55 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-sky-600 to-emerald-500 transition-all duration-200"
+                      className="h-full bg-[#00FEB4] transition-all duration-200"
                       style={{ width: `${checklistPct}%` }}
                     />
                   </div>
                 </div>
-                <div className="p-6 divide-y divide-slate-100">
+                <div className="p-6 divide-y divide-[#185142]/70">
                   {plan.checklist.map((item) => (
                     <button
                       key={item.id}
@@ -973,16 +947,16 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                       <span
                         className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                           item.done
-                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                            : 'bg-white border-slate-300'
+                            ? 'bg-[#00FEB4] border-[#00FEB4] text-[#003825]'
+                            : 'bg-[#00251C] border-[#185142]'
                         }`}
                       >
-                        {item.done && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                        {item.done && <Check className="w-3 h-3" strokeWidth={2.75} />}
                       </span>
                       <div className="min-w-0">
                         <p
                           className={`text-sm ${
-                            item.done ? 'line-through text-slate-400' : 'text-slate-800'
+                            item.done ? 'line-through text-[#7FB6A4]/60' : 'text-[#E6FFF4]'
                           }`}
                         >
                           {item.label}
@@ -996,12 +970,12 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                 </div>
               </div>
 
-              <div className="bg-white border border-amber-200/80 rounded-2xl overflow-hidden shadow-xs">
-                <div className="bg-gradient-to-r from-amber-50 to-orange-50 px-6 py-4 border-b border-amber-100 flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <div className="bg-cyber-card border border-[#5a1c2e] rounded-2xl overflow-hidden card-3d">
+                <div className="bg-grad-rose px-6 py-4 flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-[#FFEFEF] text-[#920028] flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
-                  <h3 className="font-display text-base font-semibold text-slate-900">
+                  <h3 className="font-display text-base font-semibold text-[#FFEFEF]">
                     Route & safety notes
                   </h3>
                 </div>
@@ -1009,9 +983,9 @@ export function TripPlannerView({ uid, initialDraft, documents, onSaved }: TripP
                   {plan.safetyTips.map((tip, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-3 p-3 rounded-xl bg-amber-50/50 border border-amber-100/80 text-sm text-slate-700 leading-relaxed"
+                      className="flex items-start gap-3 p-3 rounded-xl bg-[#00251C] border border-[#185142] text-sm text-[#C1FAE6] leading-relaxed"
                     >
-                      <span className="w-6 h-6 rounded-md bg-amber-500 text-white text-xs font-mono tabular-nums font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                      <span className="w-6 h-6 rounded-full bg-[#FF8890] text-[#3d0011] text-xs font-mono tabular-nums font-semibold flex items-center justify-center shrink-0 mt-0.5">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <span>{tip}</span>

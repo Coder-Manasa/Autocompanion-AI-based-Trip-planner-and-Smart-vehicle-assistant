@@ -2,9 +2,15 @@
 
 AutoCompanion is a responsive full-stack web application that brings trip planning, vehicle document scanning, maintenance tracking, offline route maps, automated expiry reminders, and a context-aware AI assistant into a single workspace.
 
-![AutoCompanion Dashboard Preview](./src/assets/images/readme_dashboard_ui_1798001328524.jpg)
+![AutoCompanion Cockpit Dashboard Preview](./src/assets/images/readme_cockpit_dashboard_1798052641395.jpg)
 
-> *UI concept preview of the AutoCompanion dashboard workspace.*
+> *UI concept preview of the dark emerald, cyan, and rose AutoCompanion cockpit dashboard.*
+
+### Screenshots Preview
+
+| AI Trip Planner | Offline Maps & Dijkstra Optimizer | Document Vault & AI Scanner |
+| :---: | :---: | :---: |
+| ![AI Trip Planner](./src/assets/images/readme_cockpit_planner_1798052644502.jpg) | ![Offline Maps Route Optimizer](./src/assets/images/readme_cockpit_maps_1798052642748.jpg) | ![Smart Document Vault](./src/assets/images/readme_cockpit_vault_1798052643122.jpg) |
 
 ---
 
@@ -50,7 +56,7 @@ AutoCompanion is a responsive full-stack web application that brings trip planni
 
 ### Tech Stack
 - **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide Icons
-- **Backend:** Node.js + Express (`server.ts`) hosting server-side AI endpoints via `@google/genai` (`ai.interactions.create`, model `gemini-helium`)
+- **Backend:** Node.js + Express (`server.ts`) hosting server-side AI endpoints via `@google/genai` (`gemini-3.5-flash-lite` with high reasoning and SSE streaming)
 - **Authentication:** Firebase Authentication (Google Sign-In)
 - **Database:** **Google Cloud Firestore** (Firebase NoSQL document database)
   - Browser `localStorage` is used only for offline map caching and dismissed alert read states.
@@ -151,6 +157,7 @@ The included [`firestore.rules`](./firestore.rules) and [`firebase-blueprint.jso
         ├── DownloadedMapsView.tsx
         ├── NotificationsView.tsx
         ├── AssistantView.tsx
+        ├── CockpitGraphics.tsx
         ├── SafeImage.tsx
         ├── MarkdownText.tsx
         └── ErrorBoundary.tsx

@@ -5,7 +5,7 @@ function renderInlineBold(text: string): React.ReactNode[] {
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return (
-        <strong key={idx} className="font-semibold text-slate-900">
+        <strong key={idx} className="font-semibold text-[#E6FFF4]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -22,7 +22,7 @@ export function MarkdownText({ content }: { content: string }) {
   const flushList = (keySuffix: number) => {
     if (listItems.length > 0) {
       blocks.push(
-        <ul key={`ul-${keySuffix}`} className="list-disc pl-5 space-y-1 text-sm text-slate-700">
+        <ul key={`ul-${keySuffix}`} className="list-disc pl-5 space-y-1 text-sm text-[#C1FAE6]">
           {listItems.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
               {renderInlineBold(item)}
@@ -47,19 +47,19 @@ export function MarkdownText({ content }: { content: string }) {
     flushList(idx);
     if (line.startsWith('### ')) {
       blocks.push(
-        <h4 key={idx} className="text-sm font-semibold text-slate-900 pt-2">
+        <h4 key={idx} className="text-sm font-semibold text-[#00E29F] pt-2">
           {renderInlineBold(line.slice(4))}
         </h4>
       );
     } else if (line.startsWith('## ')) {
       blocks.push(
-        <h3 key={idx} className="text-base font-semibold text-slate-900 pt-2">
+        <h3 key={idx} className="text-base font-semibold text-[#E6FFF4] pt-2">
           {renderInlineBold(line.slice(3))}
         </h3>
       );
     } else {
       blocks.push(
-        <p key={idx} className="text-sm text-slate-700 leading-relaxed">
+        <p key={idx} className="text-sm text-[#C1FAE6] leading-relaxed">
           {renderInlineBold(line)}
         </p>
       );

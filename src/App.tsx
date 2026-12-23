@@ -233,8 +233,8 @@ function AutoCompanionApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="w-6 h-6 text-blue-700 animate-spin" />
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-7 h-7 text-[#00FEB4] animate-spin" />
       </div>
     );
   }
@@ -253,13 +253,13 @@ function AutoCompanionApp() {
       onSignOut={handleSignOut}
     >
       {bannerError && (
-        <div className="mb-5 flex items-start justify-between gap-3 text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+        <div className="mb-5 flex items-start justify-between gap-3 text-xs text-[#FFEFEF] bg-grad-rose border border-[#FF8890]/40 rounded-xl px-4 py-3">
           <span className="break-words">{bannerError}</span>
           <button
             type="button"
             onClick={() => setBannerError(null)}
             aria-label="Dismiss error"
-            className="text-red-700 hover:text-red-900 shrink-0"
+            className="text-[#FFEFEF]/80 hover:text-white shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
