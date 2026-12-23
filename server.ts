@@ -133,91 +133,184 @@ app.post('/api/trips/plan', async (req: Request, res: Response) => {
       interests ? `Interests & style: ${String(interests).slice(0, 400)}` : '',
       notes ? `Additional notes: ${String(notes).slice(0, 400)}` : '',
       `User's current Document Vault:\n${docContext}`,
-      `Include realistic driving/transit legs, EV charging or fuel stops if applicable, realistic cost estimates in ${selectedCurrency}, a practical document/packing checklist (up to 15 items), and concise safety/road tips (up to 6 items).`,
+      `Be geographically accurate and budget-realistic in ${selectedCurrency}. Include EV charging or fuel stops if applicable, 3-4 focused stops per day with crisp 1-sentence descriptions, 6-10 checklist items, and 4 concise safety/road tips.`,
     ]
       .filter(Boolean)
       .join('\n\n');
 
+    const schema = {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'Concise trip title.' },
+        summary: { type: 'string', description: '2 concise sentences summarizing the route.' },
+        totalDistance: { type: 'string', description: 'Estimated total distance with units, e.g. 640 km.' },
+        estimatedDuration: { type: 'string', description: 'Estimated total drive/travel time, e.g. 9h 30m.' },
+        estimatedBudget: { type: 'number', description: 'Total estimated trip cost as a number.' },
+        budgetBreakdown: {
+          type: 'object',
+          properties: {
+            fuelOrTransit: { type: 'number' },
+            stays: { type: 'number' },
+            food: { type: 'number' },
+            activitiesAndTolls: { type: 'number' },
+          },
+          required: ['fuelOrTransit', 'stays', 'food', 'activitiesAndTolls'],
+        },
+        itineraryDays: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              day: { type: 'integer' },
+              theme: { type: 'string' },
+              stops: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    time: { type: 'string' },
+                    name: { type: 'string' },
+                    description: { type: 'string' },
+                    category: { type: 'string', description: 'Drive, Charging/Fuel, Landmark, Stay, or Food' },
+                    estimatedCost: { type: 'number' },
+                  },
+                  required: ['time', 'name', 'description', 'category', 'estimatedCost'],
+                },
+              },
+            },
+            required: ['day', 'theme', 'stops'],
+          },
+        },
+        checklist: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              label: { type: 'string' },
+              category: { type: 'string', description: 'Document, Vehicle, or Packing' },
+            },
+            required: ['label', 'category'],
+          },
+        },
+        safetyTips: {
+          type: 'array',
+          items: { type: 'string' },
+        },
+      },
+      required: [
+        'title',
+        'summary',
+        'totalDistance',
+        'estimatedDuration',
+        'estimatedBudget',
+        'budgetBreakdown',
+        'itineraryDays',
+        'checklist',
+        'safetyTips',
+      ],
+    };
+
+    const systemInstruction =
+      'You are AutoCompanion, an expert road-trip planner and travel compliance advisor. Think carefully about geography, timing, vehicle range, and realistic pricing, then write compact JSON following the exact schema requested. Keep every description to one crisp sentence to finish quickly without losing quality.';
+
+    const wantsStream = req.body?.stream === true;
+
+    if (wantsStream) {
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders?.();
+
+      let closed = false;
+      req.on('close', () => {
+        closed = true;
+      });
+
+      const sendEvent = (payload: Record<string, unknown>) => {
+        if (!closed && !res.writableEnded) {
+          res.write(`data: ${JSON.stringify(payload)}\n\n`);
+        }
+      };
+
+      sendEvent({
+        type: 'stage',
+        progress: 18,
+        message: 'Analyzing route, distances & vehicle timing...',
+      });
+
+      let fullText = '';
+      let lastStage = 'thinking';
+
+      const stream = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: prompt,
+        system_instruction: systemInstruction,
+        generation_config: {
+          thinking_level: 'high',
+        },
+        stream: true,
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema,
+        },
+      });
+
+      for await (const event of stream) {
+        if (closed) break;
+        if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+          fullText += event.delta.text;
+
+          if (lastStage !== 'safety' && fullText.includes('"safetyTips"')) {
+            lastStage = 'safety';
+            sendEvent({ type: 'stage', progress: 92, message: 'Adding safety & road notes...' });
+          } else if (lastStage !== 'checklist' && lastStage !== 'safety' && fullText.includes('"checklist"')) {
+            lastStage = 'checklist';
+            sendEvent({ type: 'stage', progress: 80, message: 'Building document & packing checklist...' });
+          } else if (
+            lastStage !== 'days' &&
+            lastStage !== 'checklist' &&
+            lastStage !== 'safety' &&
+            fullText.includes('"itineraryDays"')
+          ) {
+            lastStage = 'days';
+            sendEvent({ type: 'stage', progress: 58, message: 'Drafting day-by-day stops & costs...' });
+          } else if (lastStage === 'thinking' && fullText.length > 0) {
+            lastStage = 'overview';
+            sendEvent({ type: 'stage', progress: 38, message: 'Writing trip overview & budget split...' });
+          }
+        }
+      }
+
+      if (closed) return;
+
+      const rawText = fullText.trim();
+      if (!rawText) {
+        sendEvent({ type: 'error', error: 'The AI service returned an empty itinerary. Please try again.' });
+        res.end();
+        return;
+      }
+
+      const parsed = JSON.parse(rawText);
+      sendEvent({ type: 'done', plan: parsed });
+      res.end();
+      return;
+    }
+
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       input: prompt,
-      system_instruction:
-        'You are AutoCompanion, an expert road-trip planner and travel compliance advisor. Return practical, geographically accurate itineraries and realistic cost breakdowns in the exact JSON schema requested.',
+      system_instruction: systemInstruction,
+      generation_config: {
+        thinking_level: 'high',
+      },
       store: false,
       response_format: {
         type: 'text',
         mime_type: 'application/json',
-        schema: {
-          type: 'object',
-          properties: {
-            title: { type: 'string', description: 'Concise trip title.' },
-            summary: { type: 'string', description: '2-3 sentence route overview.' },
-            totalDistance: { type: 'string', description: 'Estimated total distance with units, e.g. 640 km.' },
-            estimatedDuration: { type: 'string', description: 'Estimated total drive/travel time, e.g. 9h 30m.' },
-            estimatedBudget: { type: 'number', description: 'Total estimated trip cost as a number.' },
-            budgetBreakdown: {
-              type: 'object',
-              properties: {
-                fuelOrTransit: { type: 'number' },
-                stays: { type: 'number' },
-                food: { type: 'number' },
-                activitiesAndTolls: { type: 'number' },
-              },
-              required: ['fuelOrTransit', 'stays', 'food', 'activitiesAndTolls'],
-            },
-            itineraryDays: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  day: { type: 'integer' },
-                  theme: { type: 'string' },
-                  stops: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        time: { type: 'string' },
-                        name: { type: 'string' },
-                        description: { type: 'string' },
-                        category: { type: 'string', description: 'Drive, Charging/Fuel, Landmark, Stay, or Food' },
-                        estimatedCost: { type: 'number' },
-                      },
-                      required: ['time', 'name', 'description', 'category', 'estimatedCost'],
-                    },
-                  },
-                },
-                required: ['day', 'theme', 'stops'],
-              },
-            },
-            checklist: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  label: { type: 'string' },
-                  category: { type: 'string', description: 'Document, Vehicle, or Packing' },
-                },
-                required: ['label', 'category'],
-              },
-            },
-            safetyTips: {
-              type: 'array',
-              items: { type: 'string' },
-            },
-          },
-          required: [
-            'title',
-            'summary',
-            'totalDistance',
-            'estimatedDuration',
-            'estimatedBudget',
-            'budgetBreakdown',
-            'itineraryDays',
-            'checklist',
-            'safetyTips',
-          ],
-        },
+        schema,
       },
     });
 
@@ -230,6 +323,13 @@ app.post('/api/trips/plan', async (req: Request, res: Response) => {
     res.json(parsed);
   } catch (err) {
     const { status, message } = getErrorStatus(err);
+    if (res.headersSent) {
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify({ type: 'error', error: message })}\n\n`);
+        res.end();
+      }
+      return;
+    }
     res.status(status).json({ error: message });
   }
 });
