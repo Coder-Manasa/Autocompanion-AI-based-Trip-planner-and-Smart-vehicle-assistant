@@ -223,8 +223,10 @@ app.post('/api/trips/plan', async (req: Request, res: Response) => {
       res.flushHeaders?.();
 
       let closed = false;
-      req.on('close', () => {
-        closed = true;
+      res.on('close', () => {
+        if (!res.writableEnded) {
+          closed = true;
+        }
       });
 
       const sendEvent = (payload: Record<string, unknown>) => {
@@ -233,74 +235,88 @@ app.post('/api/trips/plan', async (req: Request, res: Response) => {
         }
       };
 
-      sendEvent({
-        type: 'stage',
-        progress: 18,
-        message: 'Analyzing route, distances & vehicle timing...',
-      });
+      const heartbeat = setInterval(() => {
+        if (!closed && !res.writableEnded) {
+          res.write(': ping\n\n');
+        }
+      }, 15000);
 
-      let fullText = '';
-      let lastStage = 'thinking';
+      try {
+        sendEvent({
+          type: 'stage',
+          progress: 18,
+          message: 'Analyzing route, distances & vehicle timing...',
+        });
 
-      const stream = await ai.interactions.create({
-        model: 'gemini-helium',
-        input: prompt,
-        system_instruction: systemInstruction,
-        generation_config: {
-          thinking_level: 'high',
-        },
-        stream: true,
-        store: false,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema,
-        },
-      });
+        let fullText = '';
+        let lastStage = 'thinking';
 
-      for await (const event of stream) {
-        if (closed) break;
-        if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
-          fullText += event.delta.text;
+        const stream = await ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          input: prompt,
+          system_instruction: systemInstruction,
+          generation_config: {
+            thinking_level: 'high',
+          },
+          stream: true,
+          store: false,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema,
+          },
+        });
 
-          if (lastStage !== 'safety' && fullText.includes('"safetyTips"')) {
-            lastStage = 'safety';
-            sendEvent({ type: 'stage', progress: 92, message: 'Adding safety & road notes...' });
-          } else if (lastStage !== 'checklist' && lastStage !== 'safety' && fullText.includes('"checklist"')) {
-            lastStage = 'checklist';
-            sendEvent({ type: 'stage', progress: 80, message: 'Building document & packing checklist...' });
-          } else if (
-            lastStage !== 'days' &&
-            lastStage !== 'checklist' &&
-            lastStage !== 'safety' &&
-            fullText.includes('"itineraryDays"')
-          ) {
-            lastStage = 'days';
-            sendEvent({ type: 'stage', progress: 58, message: 'Drafting day-by-day stops & costs...' });
-          } else if (lastStage === 'thinking' && fullText.length > 0) {
-            lastStage = 'overview';
-            sendEvent({ type: 'stage', progress: 38, message: 'Writing trip overview & budget split...' });
+        for await (const event of stream) {
+          if (closed) break;
+          if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+            fullText += event.delta.text;
+
+            if (lastStage !== 'safety' && fullText.includes('"safetyTips"')) {
+              lastStage = 'safety';
+              sendEvent({ type: 'stage', progress: 92, message: 'Adding safety & road notes...' });
+            } else if (lastStage !== 'checklist' && lastStage !== 'safety' && fullText.includes('"checklist"')) {
+              lastStage = 'checklist';
+              sendEvent({ type: 'stage', progress: 80, message: 'Building document & packing checklist...' });
+            } else if (
+              lastStage !== 'days' &&
+              lastStage !== 'checklist' &&
+              lastStage !== 'safety' &&
+              fullText.includes('"itineraryDays"')
+            ) {
+              lastStage = 'days';
+              sendEvent({ type: 'stage', progress: 58, message: 'Drafting day-by-day stops & costs...' });
+            } else if (lastStage === 'thinking' && fullText.length > 0) {
+              lastStage = 'overview';
+              sendEvent({ type: 'stage', progress: 38, message: 'Writing trip overview & budget split...' });
+            }
           }
         }
+
+        if (closed) return;
+
+        const rawText = fullText.trim();
+        if (!rawText) {
+          sendEvent({ type: 'error', error: 'The AI service returned an empty itinerary. Please try again.' });
+          return;
+        }
+
+        const parsed = JSON.parse(rawText);
+        sendEvent({ type: 'done', plan: parsed });
+      } catch (streamErr) {
+        const { message } = getErrorStatus(streamErr);
+        sendEvent({ type: 'error', error: message });
+      } finally {
+        clearInterval(heartbeat);
+        if (!res.writableEnded) {
+          res.end();
+        }
       }
-
-      if (closed) return;
-
-      const rawText = fullText.trim();
-      if (!rawText) {
-        sendEvent({ type: 'error', error: 'The AI service returned an empty itinerary. Please try again.' });
-        res.end();
-        return;
-      }
-
-      const parsed = JSON.parse(rawText);
-      sendEvent({ type: 'done', plan: parsed });
-      res.end();
       return;
     }
 
     const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
+      model: 'gemini-3.5-flash-lite',
       input: prompt,
       system_instruction: systemInstruction,
       generation_config: {
