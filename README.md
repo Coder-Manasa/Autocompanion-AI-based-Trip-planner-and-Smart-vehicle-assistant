@@ -1,5 +1,7 @@
 # AutoCompanion — AI-Powered Trip Planner & Smart Document Manager
 
+**Live Demo:** [https://autocompanion-ai-based-trip-planner.vercel.app/](https://autocompanion-ai-based-trip-planner.vercel.app/)
+
 AutoCompanion is a responsive full-stack web application that brings trip planning, vehicle document scanning, maintenance tracking, offline route maps, automated expiry reminders, and a context-aware AI assistant into a single workspace.
 
 ![AutoCompanion Cockpit Dashboard Preview](./src/assets/images/readme_cockpit_dashboard_1798052641395.jpg)
