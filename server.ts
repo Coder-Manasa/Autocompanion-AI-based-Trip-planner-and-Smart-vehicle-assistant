@@ -403,10 +403,13 @@ app.post('/api/documents/extract', async (req: Request, res: Response) => {
     inputBlocks.push({ type: 'text', text: instruction });
 
     const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
+      model: 'gemini-3.5-flash-lite',
       input: inputBlocks,
       system_instruction:
         'You extract accurate metadata from vehicle registrations, driver licenses, insurance policies, passports, emission certificates, and travel bookings. Never invent document numbers or dates not supported by the source.',
+      generation_config: {
+        thinking_level: 'high',
+      },
       store: false,
       response_format: {
         type: 'text',
@@ -481,10 +484,83 @@ app.post('/api/assistant/chat', async (req: Request, res: Response) => {
       .filter(Boolean)
       .join('\n\n');
 
+    const wantsStream = req.body?.stream === true;
+
+    if (wantsStream) {
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders?.();
+
+      let closed = false;
+      res.on('close', () => {
+        if (!res.writableEnded) {
+          closed = true;
+        }
+      });
+
+      const sendEvent = (payload: Record<string, unknown>) => {
+        if (!closed && !res.writableEnded) {
+          res.write(`data: ${JSON.stringify(payload)}\n\n`);
+        }
+      };
+
+      const heartbeat = setInterval(() => {
+        if (!closed && !res.writableEnded) {
+          res.write(': ping\n\n');
+        }
+      }, 15000);
+
+      try {
+        let fullText = '';
+        const stream = await ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          input: conversationTranscript,
+          system_instruction: systemInstruction,
+          generation_config: {
+            thinking_level: 'high',
+          },
+          stream: true,
+          store: false,
+        });
+
+        for await (const event of stream) {
+          if (closed) break;
+          if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+            fullText += event.delta.text;
+            sendEvent({ type: 'delta', text: event.delta.text });
+          }
+        }
+
+        if (closed) return;
+
+        const reply = fullText.trim();
+        if (!reply) {
+          sendEvent({ type: 'error', error: 'Assistant returned an empty response.' });
+          return;
+        }
+
+        sendEvent({ type: 'done', reply });
+      } catch (streamErr) {
+        const { message } = getErrorStatus(streamErr);
+        sendEvent({ type: 'error', error: message });
+      } finally {
+        clearInterval(heartbeat);
+        if (!res.writableEnded) {
+          res.end();
+        }
+      }
+      return;
+    }
+
     const interaction = await ai.interactions.create({
-      model: 'gemini-helium',
+      model: 'gemini-3.5-flash-lite',
       input: conversationTranscript,
       system_instruction: systemInstruction,
+      generation_config: {
+        thinking_level: 'high',
+      },
       store: false,
     });
 
@@ -496,6 +572,13 @@ app.post('/api/assistant/chat', async (req: Request, res: Response) => {
     res.json({ reply });
   } catch (err) {
     const { status, message } = getErrorStatus(err);
+    if (res.headersSent) {
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify({ type: 'error', error: message })}\n\n`);
+        res.end();
+      }
+      return;
+    }
     res.status(status).json({ error: message });
   }
 });
