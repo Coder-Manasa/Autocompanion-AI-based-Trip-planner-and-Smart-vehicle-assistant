@@ -1,9 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { Loader2, X } from 'lucide-react';
 import { auth, signInWithGoogle, signOutUser } from './lib/firebase';
-import { ensureUserProfile, subscribeDocuments, subscribeTrips } from './lib/db';
-import type { ActiveView, TravelDocument, Trip, TripPlannerDraft, UserProfile } from './types';
+import {
+  ensureUserProfile,
+  subscribeDocuments,
+  subscribeSavedMaps,
+  subscribeServices,
+  subscribeTrips,
+} from './lib/db';
+import { getDaysUntilExpiry, getExpiryStatus } from './lib/dateUtils';
+import {
+  loadDismissedAlerts,
+  saveDismissedAlerts,
+  saveOfflineMapCache,
+} from './lib/offlineCache';
+import type {
+  ActiveView,
+  AppNotification,
+  SavedMap,
+  TravelDocument,
+  Trip,
+  TripPlannerDraft,
+  UserProfile,
+  VehicleService,
+} from './types';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingView } from './components/LandingView';
 import { Layout } from './components/Layout';
@@ -11,6 +32,9 @@ import { DashboardView } from './components/DashboardView';
 import { TripPlannerView } from './components/TripPlannerView';
 import { TripsLibraryView } from './components/TripsLibraryView';
 import { DocumentsView } from './components/DocumentsView';
+import { ServiceMaintenanceView } from './components/ServiceMaintenanceView';
+import { DownloadedMapsView } from './components/DownloadedMapsView';
+import { NotificationsView } from './components/NotificationsView';
 import { AssistantView } from './components/AssistantView';
 
 function AutoCompanionApp() {
@@ -23,6 +47,10 @@ function AutoCompanionApp() {
   const [activeView, setActiveView] = useState<ActiveView>('dashboard');
   const [trips, setTrips] = useState<Trip[]>([]);
   const [documents, setDocuments] = useState<TravelDocument[]>([]);
+  const [services, setServices] = useState<VehicleService[]>([]);
+  const [savedMaps, setSavedMaps] = useState<SavedMap[]>([]);
+  const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(() => loadDismissedAlerts());
+
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
   const [plannerDraft, setPlannerDraft] = useState<Partial<TripPlannerDraft> | undefined>(undefined);
   const [queuedPrompt, setQueuedPrompt] = useState<string | null>(null);
@@ -43,13 +71,15 @@ function AutoCompanionApp() {
             email: user.email || '',
             photoURL: user.photoURL || '',
             defaultVehicle: 'EV',
-            defaultCurrency: 'USD',
+            defaultCurrency: 'INR',
           });
         }
       } else {
         setProfile(null);
         setTrips([]);
         setDocuments([]);
+        setServices([]);
+        setSavedMaps([]);
         setSelectedTripId(null);
       }
       setAuthReady(true);
@@ -61,21 +91,103 @@ function AutoCompanionApp() {
 
   useEffect(() => {
     if (!authReady || !uid) return;
-    const unsubTrips = subscribeTrips(
+    const unsubTrips = subscribeTrips(uid, setTrips, (err) => setBannerError(err.message));
+    const unsubDocs = subscribeDocuments(uid, setDocuments, (err) => setBannerError(err.message));
+    const unsubServices = subscribeServices(uid, setServices, (err) => setBannerError(err.message));
+    const unsubMaps = subscribeSavedMaps(
       uid,
-      (rows) => setTrips(rows),
-      (err) => setBannerError(err.message)
-    );
-    const unsubDocs = subscribeDocuments(
-      uid,
-      (rows) => setDocuments(rows),
+      (rows) => {
+        setSavedMaps(rows);
+        saveOfflineMapCache(rows);
+      },
       (err) => setBannerError(err.message)
     );
     return () => {
       unsubTrips();
       unsubDocs();
+      unsubServices();
+      unsubMaps();
     };
   }, [authReady, uid]);
+
+  const notifications = useMemo<AppNotification[]>(() => {
+    const list: AppNotification[] = [];
+
+    for (const s of services) {
+      const status = getExpiryStatus(s.expiryDate);
+      if (status.status === 'expired' || status.status === 'expiring') {
+        list.push({
+          id: `svc_${s.id}_${s.expiryDate}`,
+          type: 'service',
+          severity: status.status,
+          title: status.status === 'expired' ? 'Service Expired' : 'Service Expiring Soon',
+          subtitle: `${s.vehicleName} · ${s.serviceName}`,
+          daysLabel: status.label,
+          targetView: 'services',
+          targetId: s.id,
+        });
+      }
+    }
+
+    for (const d of documents) {
+      const status = getExpiryStatus(d.expiryDate);
+      if (status.status === 'expired' || status.status === 'expiring') {
+        list.push({
+          id: `doc_${d.id}_${d.expiryDate}`,
+          type: 'document',
+          severity: status.status,
+          title: status.status === 'expired' ? 'Document Expired' : 'Document Expiring Soon',
+          subtitle: `${d.title} (${d.category})`,
+          daysLabel: status.label,
+          targetView: 'documents',
+          targetId: d.id,
+        });
+      }
+    }
+
+    for (const t of trips) {
+      if (t.status !== 'upcoming' || !t.startDate) continue;
+      const daysUntil = getDaysUntilExpiry(t.startDate);
+      if (daysUntil !== null && daysUntil >= 0 && daysUntil <= 7) {
+        list.push({
+          id: `trip_${t.id}_${t.startDate}`,
+          type: 'trip',
+          severity: 'upcoming',
+          title: `Upcoming Trip: ${t.title}`,
+          subtitle: `${t.origin} → ${t.destination} · ${t.vehicleMode}`,
+          daysLabel: daysUntil === 0 ? 'Starts today' : `In ${daysUntil}d`,
+          targetView: 'trips',
+          targetId: t.id,
+        });
+      }
+    }
+
+    const order = { expired: 0, expiring: 1, upcoming: 2 };
+    list.sort((a, b) => order[a.severity] - order[b.severity]);
+    return list;
+  }, [services, documents, trips]);
+
+  const unreadAlerts = notifications.filter((n) => !dismissedAlerts.has(n.id)).length;
+
+  const handleDismissAlert = (id: string) => {
+    const next = new Set(dismissedAlerts);
+    next.add(id);
+    setDismissedAlerts(next);
+    saveDismissedAlerts(next);
+  };
+
+  const handleDismissAllAlerts = () => {
+    const next = new Set(dismissedAlerts);
+    notifications.forEach((n) => next.add(n.id));
+    setDismissedAlerts(next);
+    saveDismissedAlerts(next);
+  };
+
+  const handleRestoreAlerts = () => {
+    const next = new Set<string>();
+    setDismissedAlerts(next);
+    saveDismissedAlerts(next);
+  };
 
   const handleSignIn = async () => {
     setSigningIn(true);
@@ -112,6 +224,13 @@ function AutoCompanionApp() {
     setActiveView('assistant');
   };
 
+  const handleNavigate = (view: ActiveView, targetId?: string) => {
+    if (view === 'trips' && targetId) {
+      setSelectedTripId(targetId);
+    }
+    setActiveView(view);
+  };
+
   if (!authReady) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -127,8 +246,9 @@ function AutoCompanionApp() {
   return (
     <Layout
       activeView={activeView}
-      onNavigate={setActiveView}
+      onNavigate={handleNavigate}
       onNewTrip={() => handleStartPlanning()}
+      unreadAlerts={unreadAlerts}
       user={profile}
       onSignOut={handleSignOut}
     >
@@ -150,10 +270,13 @@ function AutoCompanionApp() {
         <DashboardView
           trips={trips}
           documents={documents}
+          services={services}
+          savedMaps={savedMaps}
+          notifications={notifications.filter((n) => !dismissedAlerts.has(n.id))}
+          unreadAlerts={unreadAlerts}
+          onNavigate={handleNavigate}
           onStartPlanning={handleStartPlanning}
           onOpenTrip={handleOpenTrip}
-          onOpenDocuments={() => setActiveView('documents')}
-          onOpenTrips={() => setActiveView('trips')}
         />
       )}
 
@@ -189,10 +312,43 @@ function AutoCompanionApp() {
         />
       )}
 
+      {activeView === 'services' && (
+        <ServiceMaintenanceView
+          uid={authUser.uid}
+          services={services}
+          defaultCurrency={profile.defaultCurrency || 'INR'}
+          onAskAboutService={handleAskAssistant}
+          onError={setBannerError}
+        />
+      )}
+
+      {activeView === 'maps' && (
+        <DownloadedMapsView
+          uid={authUser.uid}
+          trips={trips}
+          savedMaps={savedMaps}
+          onError={setBannerError}
+        />
+      )}
+
+      {activeView === 'notifications' && (
+        <NotificationsView
+          notifications={notifications}
+          dismissedIds={dismissedAlerts}
+          onDismiss={handleDismissAlert}
+          onDismissAll={handleDismissAllAlerts}
+          onRestoreAll={handleRestoreAlerts}
+          onNavigate={handleNavigate}
+          onAskAssistant={handleAskAssistant}
+        />
+      )}
+
       {activeView === 'assistant' && (
         <AssistantView
           trips={trips}
           documents={documents}
+          services={services}
+          savedMaps={savedMaps}
           queuedPrompt={queuedPrompt}
           onConsumeQueuedPrompt={() => setQueuedPrompt(null)}
         />

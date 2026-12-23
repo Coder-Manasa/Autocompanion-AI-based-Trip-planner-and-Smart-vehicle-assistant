@@ -4,7 +4,15 @@ export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'INR' | 'AUD' | 'CAD';
 export type TripStatus = 'upcoming' | 'completed';
 export type DocumentCategory = 'Vehicle' | 'Personal ID' | 'Insurance' | 'Travel Booking' | 'Other';
 export type ExpiryStatus = 'valid' | 'expiring' | 'expired' | 'none';
-export type ActiveView = 'dashboard' | 'planner' | 'trips' | 'documents' | 'assistant';
+export type ActiveView =
+  | 'dashboard'
+  | 'planner'
+  | 'trips'
+  | 'documents'
+  | 'services'
+  | 'maps'
+  | 'notifications'
+  | 'assistant';
 
 export interface UserProfile {
   uid: string;
@@ -85,6 +93,46 @@ export interface TravelDocument {
   keyDetails: string[];
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+export interface VehicleService {
+  id: string;
+  ownerId: string;
+  vehicleName: string;
+  serviceName: string;
+  serviceDate: string;
+  expiryDate: string;
+  odometerKm: number;
+  cost: number;
+  notes: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface SavedMap {
+  id: string;
+  ownerId: string;
+  title: string;
+  origin: string;
+  destination: string;
+  distanceText: string;
+  durationText: string;
+  waypoints: string[];
+  routeNotes: string;
+  sourceTripId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface AppNotification {
+  id: string;
+  type: 'service' | 'document' | 'trip';
+  severity: 'expired' | 'expiring' | 'upcoming';
+  title: string;
+  subtitle: string;
+  daysLabel: string;
+  targetView: ActiveView;
+  targetId?: string;
 }
 
 export interface TripPlannerDraft {

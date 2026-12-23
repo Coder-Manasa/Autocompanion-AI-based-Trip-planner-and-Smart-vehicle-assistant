@@ -20,10 +20,12 @@ import type {
   CurrencyCode,
   DocumentCategory,
   ItineraryDay,
+  SavedMap,
   TravelDocument,
   Trip,
   UserProfile,
   VehicleMode,
+  VehicleService,
 } from '../types';
 
 const VEHICLES: VehicleMode[] = ['EV', 'Hybrid', 'Petrol/Diesel', 'Motorcycle', 'Transit/Flight'];
@@ -58,8 +60,7 @@ export async function ensureUserProfile(user: User): Promise<UserProfile> {
   try {
     const snap = await getDoc(ref);
     if (snap.exists()) {
-      const data = snap.data() as UserProfile;
-      return data;
+      return snap.data() as UserProfile;
     }
 
     const profile: UserProfile = {
@@ -68,7 +69,7 @@ export async function ensureUserProfile(user: User): Promise<UserProfile> {
       email: clip(user.email || 'user@example.com', 200),
       photoURL: clip(user.photoURL || '', 600),
       defaultVehicle: 'EV',
-      defaultCurrency: 'USD',
+      defaultCurrency: 'INR',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -82,7 +83,13 @@ export async function ensureUserProfile(user: User): Promise<UserProfile> {
 
 export async function updateUserPreferences(
   uid: string,
-  updates: { defaultVehicle: VehicleMode; defaultCurrency: CurrencyCode; displayName: string; photoURL: string; email: string }
+  updates: {
+    defaultVehicle: VehicleMode;
+    defaultCurrency: CurrencyCode;
+    displayName: string;
+    photoURL: string;
+    email: string;
+  }
 ): Promise<void> {
   const path = `users/${uid}`;
   try {
@@ -90,7 +97,7 @@ export async function updateUserPreferences(
       displayName: clip(updates.displayName || 'Traveler', 120),
       photoURL: clip(updates.photoURL || '', 600),
       defaultVehicle: VEHICLES.includes(updates.defaultVehicle) ? updates.defaultVehicle : 'EV',
-      defaultCurrency: CURRENCIES.includes(updates.defaultCurrency) ? updates.defaultCurrency : 'USD',
+      defaultCurrency: CURRENCIES.includes(updates.defaultCurrency) ? updates.defaultCurrency : 'INR',
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -170,7 +177,7 @@ export async function createTrip(
     travelers: Math.round(clampNum(payload.travelers, 1, 20, 1)),
     vehicleMode: VEHICLES.includes(payload.vehicleMode) ? payload.vehicleMode : 'EV',
     budgetTier: BUDGETS.includes(payload.budgetTier) ? payload.budgetTier : 'Moderate',
-    currency: CURRENCIES.includes(payload.currency) ? payload.currency : 'USD',
+    currency: CURRENCIES.includes(payload.currency) ? payload.currency : 'INR',
     status: 'upcoming' as const,
     summary: clip(payload.summary, 1000),
     totalDistance: clip(payload.totalDistance, 60),
@@ -250,9 +257,7 @@ export function subscribeDocuments(
         id: d.id,
       }));
       rows.sort((a, b) => {
-        if (a.expiryDate && b.expiryDate) {
-          return a.expiryDate.localeCompare(b.expiryDate);
-        }
+        if (a.expiryDate && b.expiryDate) return a.expiryDate.localeCompare(b.expiryDate);
         if (a.expiryDate) return -1;
         if (b.expiryDate) return 1;
         return a.title.localeCompare(b.title);
@@ -325,6 +330,165 @@ export async function removeDocumentRecord(docId: string): Promise<void> {
   const path = `documents/${docId}`;
   try {
     await deleteDoc(doc(db, 'documents', docId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// Vehicle Service & Maintenance CRUD
+export function subscribeServices(
+  uid: string,
+  onData: (rows: VehicleService[]) => void,
+  onError: (err: Error) => void
+): Unsubscribe {
+  const path = 'services';
+  const q = query(collection(db, path), where('ownerId', '==', uid), limit(50));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const rows: VehicleService[] = snapshot.docs.map((d) => ({
+        ...(d.data() as Omit<VehicleService, 'id'>),
+        id: d.id,
+      }));
+      rows.sort((a, b) => {
+        if (a.expiryDate && b.expiryDate) return a.expiryDate.localeCompare(b.expiryDate);
+        if (a.expiryDate) return -1;
+        if (b.expiryDate) return 1;
+        return a.serviceName.localeCompare(b.serviceName);
+      });
+      onData(rows);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  );
+}
+
+export async function createServiceRecord(
+  uid: string,
+  payload: Omit<VehicleService, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>
+): Promise<string> {
+  const id = safeId('svc');
+  const path = `services/${id}`;
+  const docData = {
+    ownerId: uid,
+    vehicleName: clip(payload.vehicleName || 'My Vehicle', 100),
+    serviceName: clip(payload.serviceName || 'General Service', 120),
+    serviceDate: clip(payload.serviceDate, 20),
+    expiryDate: clip(payload.expiryDate, 20),
+    odometerKm: clampNum(payload.odometerKm, 0, 5000000, 0),
+    cost: clampNum(payload.cost, 0, 10000000, 0),
+    notes: clip(payload.notes, 600),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'services', id), docData);
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateServiceRecord(
+  serviceId: string,
+  payload: Omit<VehicleService, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>
+): Promise<void> {
+  const path = `services/${serviceId}`;
+  try {
+    await updateDoc(doc(db, 'services', serviceId), {
+      vehicleName: clip(payload.vehicleName || 'My Vehicle', 100),
+      serviceName: clip(payload.serviceName || 'General Service', 120),
+      serviceDate: clip(payload.serviceDate, 20),
+      expiryDate: clip(payload.expiryDate, 20),
+      odometerKm: clampNum(payload.odometerKm, 0, 5000000, 0),
+      cost: clampNum(payload.cost, 0, 10000000, 0),
+      notes: clip(payload.notes, 600),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function removeServiceRecord(serviceId: string): Promise<void> {
+  const path = `services/${serviceId}`;
+  try {
+    await deleteDoc(doc(db, 'services', serviceId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// Downloaded Maps / Offline Routes CRUD
+export function subscribeSavedMaps(
+  uid: string,
+  onData: (rows: SavedMap[]) => void,
+  onError: (err: Error) => void
+): Unsubscribe {
+  const path = 'savedMaps';
+  const q = query(collection(db, path), where('ownerId', '==', uid), limit(50));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const rows: SavedMap[] = snapshot.docs.map((d) => ({
+        ...(d.data() as Omit<SavedMap, 'id'>),
+        id: d.id,
+      }));
+      rows.sort((a, b) => {
+        const ta = (a.createdAt as { seconds?: number } | undefined)?.seconds ?? 0;
+        const tb = (b.createdAt as { seconds?: number } | undefined)?.seconds ?? 0;
+        return tb - ta;
+      });
+      onData(rows);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  );
+}
+
+export async function createSavedMapRecord(
+  uid: string,
+  payload: Omit<SavedMap, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>
+): Promise<string> {
+  const id = safeId('map');
+  const path = `savedMaps/${id}`;
+  const docData = {
+    ownerId: uid,
+    title: clip(payload.title || `${payload.origin} to ${payload.destination}`, 140),
+    origin: clip(payload.origin, 120),
+    destination: clip(payload.destination, 120),
+    distanceText: clip(payload.distanceText, 60),
+    durationText: clip(payload.durationText, 60),
+    waypoints: (payload.waypoints || []).slice(0, 20).map((w) => clip(w, 80)).filter(Boolean),
+    routeNotes: clip(payload.routeNotes, 1500),
+    sourceTripId: clip(payload.sourceTripId, 128),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'savedMaps', id), docData);
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function removeSavedMapRecord(mapId: string): Promise<void> {
+  const path = `savedMaps/${mapId}`;
+  try {
+    await deleteDoc(doc(db, 'savedMaps', mapId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

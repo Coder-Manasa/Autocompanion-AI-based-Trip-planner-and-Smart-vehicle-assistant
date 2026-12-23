@@ -5,6 +5,9 @@ import {
   FolderArchive,
   MessageSquare,
   Compass,
+  Wrench,
+  Map as MapIcon,
+  Bell,
   Menu,
   X,
   LogOut,
@@ -16,31 +19,43 @@ interface LayoutProps {
   activeView: ActiveView;
   onNavigate: (view: ActiveView) => void;
   onNewTrip: () => void;
+  unreadAlerts: number;
   user: UserProfile;
   onSignOut: () => void;
   children: ReactNode;
 }
 
-const NAV_ITEMS: Array<{ id: ActiveView; label: string; shortLabel: string; icon: typeof LayoutDashboard }> = [
-  { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
-  { id: 'planner', label: 'Trip Planner', shortLabel: 'Plan', icon: Compass },
-  { id: 'trips', label: 'My Trips', shortLabel: 'Trips', icon: Route },
-  { id: 'documents', label: 'Documents', shortLabel: 'Docs', icon: FolderArchive },
-  { id: 'assistant', label: 'Assistant', shortLabel: 'Ask', icon: MessageSquare },
+const NAV_ITEMS: Array<{
+  id: ActiveView;
+  label: string;
+  icon: typeof LayoutDashboard;
+}> = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'planner', label: 'Trip Planner', icon: Compass },
+  { id: 'trips', label: 'My Trips', icon: Route },
+  { id: 'documents', label: 'Documents', icon: FolderArchive },
+  { id: 'services', label: 'Service', icon: Wrench },
+  { id: 'maps', label: 'Maps', icon: MapIcon },
+  { id: 'notifications', label: 'Alerts', icon: Bell },
+  { id: 'assistant', label: 'Assistant', icon: MessageSquare },
 ];
 
 const VIEW_TITLES: Record<ActiveView, string> = {
   dashboard: 'Dashboard',
   planner: 'AI Trip Planner',
   trips: 'My Trips',
-  documents: 'Document Vault',
-  assistant: 'Travel Assistant',
+  documents: 'Document Vault & Scanner',
+  services: 'Service & Maintenance',
+  maps: 'Downloaded Maps',
+  notifications: 'Notifications & Alerts',
+  assistant: 'AI Assistant',
 };
 
 export function Layout({
   activeView,
   onNavigate,
   onNewTrip,
+  unreadAlerts,
   user,
   onSignOut,
   children,
@@ -73,23 +88,31 @@ export function Layout({
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-5 space-y-1" aria-label="Main navigation">
+        <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto" aria-label="Main navigation">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeView === item.id;
+            const showCount = item.id === 'notifications' && unreadAlerts > 0;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => handleNav(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-blue-50 text-blue-700'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.85} />
-                <span>{item.label}</span>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon className="w-4 h-4 shrink-0" strokeWidth={1.85} />
+                  <span>{item.label}</span>
+                </span>
+                {showCount && (
+                  <span className="font-mono tabular-nums text-xs font-semibold text-red-700">
+                    {unreadAlerts}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -145,23 +168,31 @@ export function Layout({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <nav className="flex-1 p-3 space-y-1">
+            <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = activeView === item.id;
+                const showCount = item.id === 'notifications' && unreadAlerts > 0;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => handleNav(item.id)}
-                    className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${
+                    className={`w-full flex items-center justify-between gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${
                       active
                         ? 'bg-blue-50 text-blue-700'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.label}</span>
+                    <span className="flex items-center gap-3">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </span>
+                    {showCount && (
+                      <span className="font-mono tabular-nums text-xs font-semibold text-red-700">
+                        {unreadAlerts}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -205,14 +236,29 @@ export function Layout({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onNewTrip}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New Trip</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleNav('notifications')}
+              aria-label="View alerts"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              {unreadAlerts > 0 && (
+                <span className="font-mono tabular-nums font-semibold text-red-700">
+                  {unreadAlerts}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onNewTrip}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Trip</span>
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
@@ -225,23 +271,58 @@ export function Layout({
         className="lg:hidden fixed bottom-0 inset-x-0 h-14 bg-white border-t border-slate-200 grid grid-cols-5 z-20 no-print"
         aria-label="Mobile navigation"
       >
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleNav(item.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
-                active ? 'text-blue-700' : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              <Icon className="w-4 h-4" strokeWidth={active ? 2.2 : 1.75} />
-              <span>{item.shortLabel}</span>
-            </button>
-          );
-        })}
+        <button
+          type="button"
+          onClick={() => handleNav('dashboard')}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+            activeView === 'dashboard' ? 'text-blue-700' : 'text-slate-500'
+          }`}
+        >
+          <LayoutDashboard className="w-4 h-4" />
+          <span>Home</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleNav('planner')}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+            activeView === 'planner' ? 'text-blue-700' : 'text-slate-500'
+          }`}
+        >
+          <Compass className="w-4 h-4" />
+          <span>Plan</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleNav('documents')}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+            activeView === 'documents' ? 'text-blue-700' : 'text-slate-500'
+          }`}
+        >
+          <FolderArchive className="w-4 h-4" />
+          <span>Docs</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleNav('services')}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+            activeView === 'services' ? 'text-blue-700' : 'text-slate-500'
+          }`}
+        >
+          <Wrench className="w-4 h-4" />
+          <span>Service</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+            ['trips', 'maps', 'notifications', 'assistant'].includes(activeView)
+              ? 'text-blue-700'
+              : 'text-slate-500'
+          }`}
+        >
+          <Menu className="w-4 h-4" />
+          <span>More</span>
+        </button>
       </nav>
     </div>
   );

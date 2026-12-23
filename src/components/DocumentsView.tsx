@@ -244,6 +244,39 @@ export function DocumentsView({
         </button>
       </div>
 
+      {/* Quick Storage Folders (RC, Insurance, PUC, DL) */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[
+          { label: 'RC Book', filter: 'Vehicle' as const, match: 'rc' },
+          { label: 'Insurance', filter: 'Insurance' as const, match: 'insurance' },
+          { label: 'PUC Certificate', filter: 'Vehicle' as const, match: 'puc' },
+          { label: 'Driving License (DL)', filter: 'Personal ID' as const, match: 'license' },
+        ].map((folder) => {
+          const count = documents.filter(
+            (d) =>
+              d.title.toLowerCase().includes(folder.match) ||
+              (folder.match === 'license' && d.title.toLowerCase().includes('dl')) ||
+              (folder.match === 'insurance' && d.category === 'Insurance')
+          ).length;
+          return (
+            <button
+              key={folder.label}
+              type="button"
+              onClick={() => {
+                setCatFilter(folder.filter);
+                setSearch(folder.match === 'insurance' ? '' : folder.match === 'license' ? '' : folder.match);
+              }}
+              className="bg-white border border-slate-200 hover:border-blue-300 rounded-xl p-4 text-left transition-colors"
+            >
+              <p className="text-sm font-semibold text-slate-900">{folder.label}</p>
+              <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
+                {count} stored
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Filters */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg overflow-x-auto w-fit max-w-full">

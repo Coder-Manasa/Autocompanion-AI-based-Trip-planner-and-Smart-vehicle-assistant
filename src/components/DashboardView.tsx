@@ -1,33 +1,115 @@
-import { ArrowRight, AlertTriangle, Calendar, FileCheck2 } from 'lucide-react';
+import {
+  ArrowRight,
+  AlertTriangle,
+  Calendar,
+  FileCheck2,
+  Compass,
+  Route,
+  FolderArchive,
+  Wrench,
+  Map as MapIcon,
+  Bell,
+  MessageSquare,
+} from 'lucide-react';
 import { HERO_IMAGE, ROUTE_TEMPLATES } from '../lib/templates';
-import { formatCurrency, formatShortDate, getExpiryStatus } from '../lib/dateUtils';
-import type { TravelDocument, Trip, TripPlannerDraft } from '../types';
+import { formatCurrency } from '../lib/dateUtils';
+import type {
+  ActiveView,
+  AppNotification,
+  SavedMap,
+  TravelDocument,
+  Trip,
+  TripPlannerDraft,
+  VehicleService,
+} from '../types';
 import { SafeImage } from './SafeImage';
 
 interface DashboardViewProps {
   trips: Trip[];
   documents: TravelDocument[];
+  services: VehicleService[];
+  savedMaps: SavedMap[];
+  notifications: AppNotification[];
+  unreadAlerts: number;
+  onNavigate: (view: ActiveView) => void;
   onStartPlanning: (template?: Partial<TripPlannerDraft>) => void;
   onOpenTrip: (trip: Trip) => void;
-  onOpenDocuments: () => void;
-  onOpenTrips: () => void;
 }
 
 export function DashboardView({
   trips,
   documents,
+  services,
+  savedMaps,
+  notifications,
+  unreadAlerts,
+  onNavigate,
   onStartPlanning,
   onOpenTrip,
-  onOpenDocuments,
-  onOpenTrips,
 }: DashboardViewProps) {
   const upcomingTrips = trips.filter((t) => t.status === 'upcoming');
-  const attentionDocs = documents
-    .map((d) => ({ doc: d, expiry: getExpiryStatus(d.expiryDate) }))
-    .filter((x) => x.expiry.status === 'expired' || x.expiry.status === 'expiring');
-
   const totalBudget = upcomingTrips.reduce((sum, t) => sum + (Number(t.estimatedBudget) || 0), 0);
   const primaryCurrency = upcomingTrips[0]?.currency || 'USD';
+
+  const moduleShortcuts: Array<{
+    view: ActiveView;
+    label: string;
+    detail: string;
+    icon: typeof Compass;
+    count: number;
+  }> = [
+    {
+      view: 'planner',
+      label: 'AI Trip Planner',
+      detail: 'Day-by-day plans',
+      icon: Compass,
+      count: upcomingTrips.length,
+    },
+    {
+      view: 'trips',
+      label: 'Saved Trips',
+      detail: 'Past & upcoming',
+      icon: Route,
+      count: trips.length,
+    },
+    {
+      view: 'documents',
+      label: 'Document Vault',
+      detail: 'Scan RC, Insurance, PUC, DL',
+      icon: FolderArchive,
+      count: documents.length,
+    },
+    {
+      view: 'services',
+      label: 'Service & Maintenance',
+      detail: 'Due dates & logs',
+      icon: Wrench,
+      count: services.length,
+    },
+    {
+      view: 'maps',
+      label: 'Downloaded Maps',
+      detail: 'Dijkstra & offline packs',
+      icon: MapIcon,
+      count: savedMaps.length,
+    },
+    {
+      view: 'notifications',
+      label: 'Notifications',
+      detail: 'Expiry & trip alerts',
+      icon: Bell,
+      count: unreadAlerts,
+    },
+    {
+      view: 'assistant',
+      label: 'AI Assistant',
+      detail: 'Ask about trips & docs',
+      icon: MessageSquare,
+      count: 0,
+    },
+  ];
+
+  const maxActivity = Math.max(trips.length, documents.length, services.length, savedMaps.length, 1);
 
   return (
     <div className="space-y-8">
@@ -39,7 +121,7 @@ export function DashboardView({
               Ready for your next drive?
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Generate tailored multi-day road trip itineraries synced with your saved vehicle and travel document expiry dates.
+              Manage AI itineraries, vehicle documents, service schedules, offline maps, and automated reminders in one hub.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -53,7 +135,7 @@ export function DashboardView({
             </button>
             <button
               type="button"
-              onClick={onOpenDocuments}
+              onClick={() => onNavigate('documents')}
               className="px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
             >
               Scan Document
@@ -91,25 +173,25 @@ export function DashboardView({
       {/* 4-Column Metric Strip */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500">Upcoming trips</p>
+          <p className="text-xs font-medium text-slate-500">Saved trips</p>
           <p className="font-mono tabular-nums text-2xl font-semibold text-slate-900 mt-1">
-            {upcomingTrips.length}
+            {trips.length}
           </p>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500">Documents tracked</p>
+          <p className="text-xs font-medium text-slate-500">Documents & services</p>
           <p className="font-mono tabular-nums text-2xl font-semibold text-slate-900 mt-1">
-            {documents.length}
+            {documents.length + services.length}
           </p>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500">Expiring within 30d</p>
+          <p className="text-xs font-medium text-slate-500">Pending alerts</p>
           <p
             className={`font-mono tabular-nums text-2xl font-semibold mt-1 ${
-              attentionDocs.length > 0 ? 'text-amber-700' : 'text-emerald-700'
+              unreadAlerts > 0 ? 'text-amber-700' : 'text-emerald-700'
             }`}
           >
-            {attentionDocs.length}
+            {unreadAlerts}
           </p>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-5">
@@ -120,51 +202,104 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* Trips & Expiry Alerts */}
+      {/* My Features Hub (all modules) */}
+      <section className="space-y-4">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h3 className="font-display text-lg font-semibold text-slate-900">All Modules</h3>
+            <p className="text-sm text-slate-500">
+              Jump directly into any trip planning, document, maintenance, or offline navigation tool.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {moduleShortcuts.map((mod) => {
+            const Icon = mod.icon;
+            return (
+              <button
+                key={mod.view}
+                type="button"
+                onClick={() => onNavigate(mod.view)}
+                className="group bg-white border border-slate-200 hover:border-blue-300 rounded-xl p-4 text-left flex flex-col justify-between gap-3 transition-colors"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <Icon
+                    className="w-5 h-5 text-blue-700 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  {mod.count > 0 && (
+                    <span className="font-mono tabular-nums text-xs font-semibold text-slate-600">
+                      {mod.count}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900 group-hover:text-blue-700 transition-colors">
+                    {mod.label}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">{mod.detail}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Activity Summary + Alerts */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-5">
           <div className="flex items-center justify-between gap-4">
-            <h3 className="font-display text-lg font-semibold text-slate-900">Upcoming itineraries</h3>
+            <h3 className="font-display text-lg font-semibold text-slate-900">
+              Workspace Activity
+            </h3>
             <button
               type="button"
-              onClick={onOpenTrips}
+              onClick={() => onNavigate('trips')}
               className="text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
             >
-              View all
+              View trips
             </button>
           </div>
+          <div className="space-y-3.5 text-xs">
+            {[
+              { label: 'Trips saved', value: trips.length, color: 'bg-blue-700' },
+              { label: 'Documents stored', value: documents.length, color: 'bg-emerald-600' },
+              { label: 'Service logs', value: services.length, color: 'bg-amber-600' },
+              { label: 'Offline maps', value: savedMaps.length, color: 'bg-slate-600' },
+            ].map((bar) => (
+              <div key={bar.label} className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-600">{bar.label}</span>
+                  <span className="font-mono tabular-nums font-medium text-slate-900">
+                    {bar.value}
+                  </span>
+                </div>
+                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${bar.color}`}
+                    style={{ width: `${Math.max((bar.value / maxActivity) * 100, bar.value > 0 ? 8 : 0)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
           {upcomingTrips.length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-500 space-y-3">
-              <Calendar className="w-6 h-6 mx-auto text-slate-400" strokeWidth={1.5} />
-              <p>No upcoming trips planned yet.</p>
-              <button
-                type="button"
-                onClick={() => onStartPlanning()}
-                className="text-xs font-medium text-blue-700 hover:underline"
-              >
-                Create your first itinerary
-              </button>
+            <div className="pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-slate-400" />
+              <span>No upcoming trips yet. Start with the AI Trip Planner.</span>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
-              {upcomingTrips.slice(0, 4).map((trip) => (
+            <div className="pt-3 border-t border-slate-100 divide-y divide-slate-100">
+              {upcomingTrips.slice(0, 2).map((trip) => (
                 <button
                   key={trip.id}
                   type="button"
                   onClick={() => onOpenTrip(trip)}
-                  className="w-full py-3 flex items-center justify-between gap-4 text-left hover:bg-slate-50 -mx-2 px-2 rounded-lg transition-colors"
+                  className="w-full py-2 flex items-center justify-between gap-3 text-left hover:bg-slate-50 -mx-2 px-2 rounded-lg"
                 >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 truncate">{trip.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                      <span>{trip.origin} to {trip.destination}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">{trip.days}d</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{trip.vehicleMode}</span>
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono tabular-nums text-slate-700 shrink-0">
+                  <span className="text-sm font-medium text-slate-900 truncate">{trip.title}</span>
+                  <span className="text-xs font-mono tabular-nums text-slate-600 shrink-0">
                     {formatCurrency(trip.estimatedBudget, trip.currency)}
                   </span>
                 </button>
@@ -175,60 +310,56 @@ export function DashboardView({
 
         <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-4">
-            <h3 className="font-display text-lg font-semibold text-slate-900">Document compliance</h3>
+            <h3 className="font-display text-lg font-semibold text-slate-900">
+              Upcoming Reminders
+            </h3>
             <button
               type="button"
-              onClick={onOpenDocuments}
+              onClick={() => onNavigate('notifications')}
               className="text-xs font-medium text-blue-700 hover:text-blue-800 whitespace-nowrap"
             >
-              Manage vault
+              Open alerts
             </button>
           </div>
-          {documents.length === 0 ? (
-            <div className="py-8 text-center text-sm text-slate-500 space-y-3">
-              <FileCheck2 className="w-6 h-6 mx-auto text-slate-400" strokeWidth={1.5} />
-              <p>Add your registration, license, or insurance to track renewals.</p>
-              <button
-                type="button"
-                onClick={onOpenDocuments}
-                className="text-xs font-medium text-blue-700 hover:underline"
-              >
-                Add first document
-              </button>
-            </div>
-          ) : attentionDocs.length === 0 ? (
-            <div className="py-6 space-y-2 text-sm text-emerald-700 flex items-center gap-2.5">
+          {notifications.length === 0 ? (
+            <div className="py-8 text-sm text-emerald-700 flex items-center gap-2.5">
               <FileCheck2 className="w-5 h-5 shrink-0" />
-              <span>All {documents.length} tracked documents are valid beyond 30 days.</span>
+              <span>No overdue services, expiring documents, or urgent trip reminders.</span>
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {attentionDocs.slice(0, 5).map(({ doc, expiry }) => (
+              {notifications.slice(0, 5).map((alert) => (
                 <button
-                  key={doc.id}
+                  key={alert.id}
                   type="button"
-                  onClick={onOpenDocuments}
+                  onClick={() => onNavigate(alert.targetView)}
                   className="w-full py-3 flex items-center justify-between gap-4 text-left hover:bg-slate-50 -mx-2 px-2 rounded-lg transition-colors"
                 >
                   <div className="min-w-0 flex items-start gap-2.5">
-                    <AlertTriangle
-                      className={`w-4 h-4 mt-0.5 shrink-0 ${
-                        expiry.status === 'expired' ? 'text-red-700' : 'text-amber-700'
-                      }`}
-                    />
+                    {alert.type === 'trip' ? (
+                      <Calendar className="w-4 h-4 mt-0.5 text-blue-700 shrink-0" />
+                    ) : (
+                      <AlertTriangle
+                        className={`w-4 h-4 mt-0.5 shrink-0 ${
+                          alert.severity === 'expired' ? 'text-red-700' : 'text-amber-700'
+                        }`}
+                      />
+                    )}
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-900 truncate">{doc.title}</p>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {doc.category} · Expires {formatShortDate(doc.expiryDate)}
-                      </p>
+                      <p className="text-sm font-medium text-slate-900 truncate">{alert.title}</p>
+                      <p className="text-xs text-slate-500 mt-0.5 truncate">{alert.subtitle}</p>
                     </div>
                   </div>
                   <span
                     className={`text-xs font-medium whitespace-nowrap shrink-0 ${
-                      expiry.status === 'expired' ? 'text-red-700' : 'text-amber-700'
+                      alert.severity === 'expired'
+                        ? 'text-red-700'
+                        : alert.severity === 'expiring'
+                        ? 'text-amber-700'
+                        : 'text-blue-700'
                     }`}
                   >
-                    {expiry.label}
+                    {alert.daysLabel}
                   </span>
                 </button>
               ))}
@@ -237,7 +368,7 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* Featured Templates */}
+      {/* Quick-Start Route Templates */}
       <section className="space-y-4">
         <div>
           <h3 className="font-display text-lg font-semibold text-slate-900">Quick-start routes</h3>

@@ -1,26 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Send, RotateCcw, AlertCircle } from 'lucide-react';
-import type { ChatMessage, TravelDocument, Trip } from '../types';
+import type { ChatMessage, SavedMap, TravelDocument, Trip, VehicleService } from '../types';
 import { getExpiryStatus } from '../lib/dateUtils';
 import { MarkdownText } from './MarkdownText';
 
 interface AssistantViewProps {
   trips: Trip[];
   documents: TravelDocument[];
+  services: VehicleService[];
+  savedMaps: SavedMap[];
   queuedPrompt: string | null;
   onConsumeQueuedPrompt: () => void;
 }
 
 const STARTER_PROMPTS = [
-  'Which of my saved documents need renewal before my next trip?',
-  'Give me a pre-departure inspection checklist for a 500 km EV road trip.',
-  'What documents should I carry when driving a rental car across borders?',
-  'Help me estimate charging stops for a weekend mountain drive.',
+  'Which of my documents or vehicle services need renewal soon?',
+  'Give me a pre-departure inspection checklist for a 500 km road trip.',
+  'What documents (RC, Insurance, PUC, DL) must I carry for highway travel?',
+  'Summarize my saved trips and downloaded offline maps.',
 ];
 
 export function AssistantView({
   trips,
   documents,
+  services,
+  savedMaps,
   queuedPrompt,
   onConsumeQueuedPrompt,
 }: AssistantViewProps) {
@@ -37,11 +41,19 @@ export function AssistantView({
         (t) =>
           `- Trip: ${t.title} (${t.origin} -> ${t.destination}, ${t.days}d, ${t.vehicleMode}, starts ${t.startDate || 'TBD'}, status: ${t.status})`
       );
-    const docLines = documents.slice(0, 15).map((d) => {
+    const docLines = documents.slice(0, 12).map((d) => {
       const exp = getExpiryStatus(d.expiryDate);
       return `- Doc: ${d.title} (${d.category}, number: ${d.docNumber || 'n/a'}, expiry: ${d.expiryDate || 'none'} — ${exp.label})`;
     });
-    return [...tripLines, ...docLines].join('\n');
+    const serviceLines = services.slice(0, 12).map((s) => {
+      const exp = getExpiryStatus(s.expiryDate);
+      return `- Service: ${s.vehicleName} / ${s.serviceName} (last: ${s.serviceDate || 'n/a'}, due: ${s.expiryDate || 'none'} — ${exp.label})`;
+    });
+    const mapLines = savedMaps
+      .slice(0, 8)
+      .map((m) => `- Offline Map: ${m.title} (${m.origin} -> ${m.destination}, ${m.distanceText})`);
+
+    return [...tripLines, ...docLines, ...serviceLines, ...mapLines].join('\n');
   };
 
   const sendMessage = async (text: string) => {
@@ -105,10 +117,11 @@ export function AssistantView({
       <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
         <div>
           <h2 className="font-display text-base font-semibold text-slate-900">
-            Trip & Compliance Assistant
+            Trip & Compliance AI Assistant
           </h2>
           <p className="text-xs text-slate-500">
-            Context-aware help across your {trips.length} saved trips and {documents.length} documents
+            Connected to {trips.length} trips · {documents.length} docs · {services.length} services ·{' '}
+            {savedMaps.length} offline maps
           </p>
         </div>
         {messages.length > 0 && (
@@ -131,10 +144,10 @@ export function AssistantView({
           <div className="max-w-xl mx-auto py-8 space-y-6 text-center">
             <div className="space-y-2">
               <h3 className="font-display text-xl font-semibold text-slate-900">
-                Ask anything about your routes or paperwork
+                Ask anything about your rides, routes, or paperwork
               </h3>
               <p className="text-sm text-slate-500">
-                The assistant reads your saved trip dates and document expiry metadata to give tailored reminders.
+                The assistant reads your trips, RC/Insurance/PUC/DL documents, service logs, and offline maps to give tailored answers.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
@@ -202,7 +215,7 @@ export function AssistantView({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about charging stops, insurance, renewals, or trip prep..."
+          placeholder="Ask about services, renewals, charging stops, or routes..."
           className="flex-1 px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:bg-white"
         />
         <button

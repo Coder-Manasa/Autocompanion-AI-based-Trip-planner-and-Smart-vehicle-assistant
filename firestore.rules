@@ -122,6 +122,54 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidService(data) {
+      return data.keys().hasAll([
+          'ownerId', 'vehicleName', 'serviceName', 'serviceDate',
+          'expiryDate', 'odometerKm', 'cost', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'vehicleName', 'serviceName', 'serviceDate',
+          'expiryDate', 'odometerKm', 'cost', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidShortString(data.vehicleName, 1, 100)
+        && isValidShortString(data.serviceName, 1, 120)
+        && isValidShortString(data.serviceDate, 0, 20)
+        && isValidShortString(data.expiryDate, 0, 20)
+        && data.odometerKm is number && data.odometerKm >= 0 && data.odometerKm <= 5000000
+        && data.cost is number && data.cost >= 0 && data.cost <= 10000000
+        && isValidShortString(data.notes, 0, 600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedMap(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'origin', 'destination', 'distanceText',
+          'durationText', 'waypoints', 'routeNotes', 'sourceTripId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'origin', 'destination', 'distanceText',
+          'durationText', 'waypoints', 'routeNotes', 'sourceTripId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidShortString(data.title, 1, 140)
+        && isValidShortString(data.origin, 1, 120)
+        && isValidShortString(data.destination, 1, 120)
+        && isValidShortString(data.distanceText, 0, 60)
+        && isValidShortString(data.durationText, 0, 60)
+        && data.waypoints is list && data.waypoints.size() <= 20
+        && (data.waypoints.size() == 0 || data.waypoints[0] is string)
+        && isValidShortString(data.routeNotes, 0, 1500)
+        && isValidShortString(data.sourceTripId, 0, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // Private user profiles (PII strictly owner-scoped)
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
@@ -171,11 +219,8 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action: Update checklist or itinerary completion progress
           incoming().diff(existing()).affectedKeys().hasOnly(['checklist', 'itineraryDays', 'updatedAt'])
-          // Action: Edit trip metadata
           || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'startDate', 'updatedAt'])
-          // Action: Complete and lock trip
           || (incoming().status == 'completed' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
         );
 
@@ -213,6 +258,69 @@ service cloud.firestore {
 
       allow delete: if isVerified()
         && isValidId(docId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Vehicle Service & Maintenance records
+    match /services/{serviceId} {
+      allow get: if isSignedIn()
+        && isValidId(serviceId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(serviceId)
+        && isValidService(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(serviceId)
+        && isValidService(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'vehicleName', 'serviceName', 'serviceDate', 'expiryDate',
+          'odometerKm', 'cost', 'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified()
+        && isValidId(serviceId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Downloaded Offline Maps & Route Packs
+    match /savedMaps/{mapId} {
+      allow get: if isSignedIn()
+        && isValidId(mapId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(mapId)
+        && isValidSavedMap(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(mapId)
+        && isValidSavedMap(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'distanceText', 'durationText', 'waypoints', 'routeNotes', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified()
+        && isValidId(mapId)
         && existing().ownerId == request.auth.uid;
     }
   }
