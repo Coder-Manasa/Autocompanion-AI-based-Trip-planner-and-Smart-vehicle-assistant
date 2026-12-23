@@ -437,7 +437,7 @@ export function DocumentsView({
       {/* Add / Scan / Edit Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
+          <div className="animate-modal-enter bg-white border border-slate-200 rounded-xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 sticky top-0 bg-white">
               <h3 className="font-display text-lg font-semibold text-slate-900">
                 {editingId ? 'Edit document' : 'Add or scan document'}

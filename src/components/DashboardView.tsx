@@ -220,7 +220,7 @@ export function DashboardView({
                 key={mod.view}
                 type="button"
                 onClick={() => onNavigate(mod.view)}
-                className="group bg-white border border-slate-200 hover:border-blue-300 rounded-xl p-4 text-left flex flex-col justify-between gap-3 transition-colors"
+                className="group card-hover-lift bg-white border border-slate-200 hover:border-blue-300 rounded-xl p-4 text-left flex flex-col justify-between gap-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <Icon
@@ -276,7 +276,7 @@ export function DashboardView({
                 </div>
                 <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${bar.color}`}
+                    className={`h-full rounded-full animate-bar-grow ${bar.color}`}
                     style={{ width: `${Math.max((bar.value / maxActivity) * 100, bar.value > 0 ? 8 : 0)}%` }}
                   />
                 </div>
@@ -380,7 +380,7 @@ export function DashboardView({
               key={tpl.id}
               type="button"
               onClick={() => onStartPlanning(tpl.draft)}
-              className="group bg-white border border-slate-200 hover:border-blue-300 rounded-xl overflow-hidden text-left flex flex-col transition-colors"
+              className="group card-hover-lift bg-white border border-slate-200 hover:border-blue-300 rounded-xl overflow-hidden text-left flex flex-col"
             >
               <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100">
                 <SafeImage

@@ -266,93 +266,95 @@ function AutoCompanionApp() {
         </div>
       )}
 
-      {activeView === 'dashboard' && (
-        <DashboardView
-          trips={trips}
-          documents={documents}
-          services={services}
-          savedMaps={savedMaps}
-          notifications={notifications.filter((n) => !dismissedAlerts.has(n.id))}
-          unreadAlerts={unreadAlerts}
-          onNavigate={handleNavigate}
-          onStartPlanning={handleStartPlanning}
-          onOpenTrip={handleOpenTrip}
-        />
-      )}
+      <div key={activeView} className="animate-view-enter">
+        {activeView === 'dashboard' && (
+          <DashboardView
+            trips={trips}
+            documents={documents}
+            services={services}
+            savedMaps={savedMaps}
+            notifications={notifications.filter((n) => !dismissedAlerts.has(n.id))}
+            unreadAlerts={unreadAlerts}
+            onNavigate={handleNavigate}
+            onStartPlanning={handleStartPlanning}
+            onOpenTrip={handleOpenTrip}
+          />
+        )}
 
-      {activeView === 'planner' && (
-        <TripPlannerView
-          uid={authUser.uid}
-          initialDraft={plannerDraft}
-          documents={documents}
-          onSaved={(tripId) => {
-            setSelectedTripId(tripId);
-            setActiveView('trips');
-          }}
-        />
-      )}
+        {activeView === 'planner' && (
+          <TripPlannerView
+            uid={authUser.uid}
+            initialDraft={plannerDraft}
+            documents={documents}
+            onSaved={(tripId) => {
+              setSelectedTripId(tripId);
+              setActiveView('trips');
+            }}
+          />
+        )}
 
-      {activeView === 'trips' && (
-        <TripsLibraryView
-          trips={trips}
-          selectedTripId={selectedTripId}
-          onSelectTrip={setSelectedTripId}
-          onPlanNew={() => handleStartPlanning()}
-          onAskAboutTrip={handleAskAssistant}
-          onError={setBannerError}
-        />
-      )}
+        {activeView === 'trips' && (
+          <TripsLibraryView
+            trips={trips}
+            selectedTripId={selectedTripId}
+            onSelectTrip={setSelectedTripId}
+            onPlanNew={() => handleStartPlanning()}
+            onAskAboutTrip={handleAskAssistant}
+            onError={setBannerError}
+          />
+        )}
 
-      {activeView === 'documents' && (
-        <DocumentsView
-          uid={authUser.uid}
-          documents={documents}
-          onAskAboutDocument={handleAskAssistant}
-          onError={setBannerError}
-        />
-      )}
+        {activeView === 'documents' && (
+          <DocumentsView
+            uid={authUser.uid}
+            documents={documents}
+            onAskAboutDocument={handleAskAssistant}
+            onError={setBannerError}
+          />
+        )}
 
-      {activeView === 'services' && (
-        <ServiceMaintenanceView
-          uid={authUser.uid}
-          services={services}
-          defaultCurrency={profile.defaultCurrency || 'INR'}
-          onAskAboutService={handleAskAssistant}
-          onError={setBannerError}
-        />
-      )}
+        {activeView === 'services' && (
+          <ServiceMaintenanceView
+            uid={authUser.uid}
+            services={services}
+            defaultCurrency={profile.defaultCurrency || 'INR'}
+            onAskAboutService={handleAskAssistant}
+            onError={setBannerError}
+          />
+        )}
 
-      {activeView === 'maps' && (
-        <DownloadedMapsView
-          uid={authUser.uid}
-          trips={trips}
-          savedMaps={savedMaps}
-          onError={setBannerError}
-        />
-      )}
+        {activeView === 'maps' && (
+          <DownloadedMapsView
+            uid={authUser.uid}
+            trips={trips}
+            savedMaps={savedMaps}
+            onError={setBannerError}
+          />
+        )}
 
-      {activeView === 'notifications' && (
-        <NotificationsView
-          notifications={notifications}
-          dismissedIds={dismissedAlerts}
-          onDismiss={handleDismissAlert}
-          onDismissAll={handleDismissAllAlerts}
-          onRestoreAll={handleRestoreAlerts}
-          onNavigate={handleNavigate}
-          onAskAssistant={handleAskAssistant}
-        />
-      )}
+        {activeView === 'notifications' && (
+          <NotificationsView
+            notifications={notifications}
+            dismissedIds={dismissedAlerts}
+            onDismiss={handleDismissAlert}
+            onDismissAll={handleDismissAllAlerts}
+            onRestoreAll={handleRestoreAlerts}
+            onNavigate={handleNavigate}
+            onAskAssistant={handleAskAssistant}
+          />
+        )}
 
-      {activeView === 'assistant' && (
-        <AssistantView
-          trips={trips}
-          documents={documents}
-          services={services}
-          savedMaps={savedMaps}
-          queuedPrompt={queuedPrompt}
-          onConsumeQueuedPrompt={() => setQueuedPrompt(null)}
-        />
-      )}
+        {activeView === 'assistant' && (
+          <AssistantView
+            trips={trips}
+            documents={documents}
+            services={services}
+            savedMaps={savedMaps}
+            queuedPrompt={queuedPrompt}
+            onConsumeQueuedPrompt={() => setQueuedPrompt(null)}
+          />
+        )}
+      </div>
     </Layout>
   );
 }

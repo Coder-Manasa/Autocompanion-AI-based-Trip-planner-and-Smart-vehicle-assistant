@@ -250,7 +250,7 @@ export function DownloadedMapsView({
               if (!a || !b) return null;
               const isActive = activeEdgeSet.has(`${edge.from}::${edge.to}`);
               return (
-                <g key={`${edge.from}-${edge.to}`}>
+                <g key={`${edge.from}-${edge.to}-${isActive ? `${origin}-${destination}` : 'idle'}`}>
                   <line
                     x1={a.x}
                     y1={a.y}
@@ -259,6 +259,7 @@ export function DownloadedMapsView({
                     stroke={isActive ? '#1d4ed8' : '#cbd5e1'}
                     strokeWidth={isActive ? 4 : 1.75}
                     strokeLinecap="round"
+                    className={isActive ? 'animate-route-draw' : undefined}
                   />
                   {isActive && (
                     <text
